@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta name="lao-app-build" content="f559a29ed1c2f7ad">
+  <meta name="lao-app-build" content="534f3cc19410189a">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="theme-color" content="#087f70">
@@ -16883,6 +16883,25 @@ learningPanel.addEventListener('keydown',event=>{
   .kt-key-tools {align-items:start}
   .kt-option-menus {margin-left:auto}
 }
+.kt-insight-title {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.kt-insight-title h3 {margin:0}
+#laoTyping .kt-insight-title button {font-size:13px;padding:5px 9px}
+#laoTyping .kt-listen-card {width:100%;min-width:0;display:block;text-align:left;white-space:normal;border-radius:11px;padding:10px 12px}
+.kt-listen-card small,.kt-card-info,.kt-card-note,.kt-example-path {display:block}
+.kt-card-note {color:var(--kt-muted);font-size:13px;margin-top:5px}
+.kt-example-path {margin-top:3px}
+#laoTyping .kt-listen-card:hover,#laoTyping .kt-listen-card.kt-playing-card {background:var(--kt-active);border-color:var(--kt-line)}
+#laoTyping .kt-listen-card {transition:background-color .15s ease,border-color .15s ease}
+.kt-listen-card strong {display:inline-block;line-height:1.6;font-size:17px}
+.kt-key.kt-hit .kt-cap {fill:var(--kt-active);stroke:var(--kt-accent);stroke-width:2}
+.kt-sound-editor {max-width:calc(100vw - 24px);width:430px;padding:18px;max-height:85dvh;overflow:auto;color:var(--kt-ink);background:var(--kt-surface);border:1px solid var(--kt-line);border-radius:15px}
+.kt-sound-editor::backdrop {background:#132b285c}
+.kt-sound-editor .kt-header h2 {font-size:18px}
+.kt-sound-editor .kt-detail-cell {margin-bottom:10px}
+.kt-edit-glyph {margin:0 0 8px;font-size:26px;line-height:1.65}
+.kt-editor-actions {display:flex;flex-wrap:wrap;gap:7px}
+.kt-editor-actions button {font-size:13px}
+.kt-sound-editor [data-kt-edit-status] {font-size:13px;color:var(--kt-muted);min-height:1.4em}
 </style>
 <script data-lao-keyboard="lao-keyboard.js">
 (() => {
@@ -17033,6 +17052,10 @@ root.innerHTML='<header class="kt-header"><h2 id="laoTypingTitle">键盘学习�
   '<div class="kt-keyboard-shell" data-kt-shell><div class="kt-keyboard" data-kt-keyboard></div></div></div>'+
   '<div class="kt-insight" data-kt-insight></div>';
 document.body.append(root);
+const soundEditor=document.createElement('dialog');
+soundEditor.className='kt-sound-editor';
+soundEditor.setAttribute('aria-labelledby','ktSoundEditorTitle');
+root.append(soundEditor);
 const find=selector=>root.querySelector(selector);
 const controls=find('[data-kt-controls]'), question=find('[data-kt-question]'), board=find('[data-kt-keyboard]'), insight=find('[data-kt-insight]'), status=find('[data-kt-status]');
 const frame=find('[data-kt-frame]'), shell=find('[data-kt-shell]');
@@ -17041,6 +17064,7 @@ let data=null, rules=null, scope=null, prompt=null, deck=[], typed='', inputEven
 let recent=[], roundTotal=0, roundDone=0, pressedKey='', pressedTimer=0;
 let keySoundEnabled=true, keyAudioIndex=null, keyAudioReady=null, soundRun=0, soundBusy=false, keyAudio=null, keyURL='', currentUtterance=null, lastKeySound=null;
 let chartSoundAliases=new Map();
+let customSounds=new Map(), soundDraft=null, selectedLayer='base', litCard=null, cardTimer=0;
 let fillJob=null;
 const soundQueue=[];
 let settings={mode:'keys-consonant',consonant:'high',difficulty:'teach',source:'all',group:'',course:'',input:'virtual'};
@@ -17191,14 +17215,19 @@ async function humanClip(item) {
   }
   return null;
 }
-async function playHuman(item) {
+async function playHuman(item,{savedDefault=false}={}) {
+  stopAudio();
   stopKeySounds();
   const run=++audioRun;
   try {
-    const clip=await humanClip(item);
+    let clip=await humanClip(item);
+    if (!clip&&savedDefault) {
+      const blob=await learningCachedSpeech(item.text);
+      if (blob?.size) clip={blob,start:0,end:null};
+    }
     if (!root.open || run!==audioRun) return;
-    if (!clip) throw Error('这条词句没有可用的本机真人录音。');
-    const playing=learningPlayBlob(clip.blob,clip.start,clip.end);
+    if (!clip) throw Error(savedDefault?'暂未找到发音。双击词卡可打开详情，录制或生成。':'这条词句没有可用的本机真人录音。');
+    const playing=learningPlayBlob(clip.blob,clip.start,clip.end,()=>highlightCard(null));
     ownedAudio=practiceAudio;
     await playing;
   } catch (error) {
@@ -17212,6 +17241,11 @@ function formsFor(value) {
   const group=category==='vowel'?codaVowelSoundForms(value):[];
   return group.length===2?[value,group[0].replace('◌','ອ')]:soundForms(value,category);
 }
+function customSoundKey(value) {
+  const group=charClass(value,rules)==='vowel'?codaVowelSoundForms(value):[value];
+  return alphabetSoundKey(group[0]);
+}
+function customSound(value) {return customSounds.get(customSoundKey(value));}
 function savedKeyForms(value,aliases=chartSoundAliases) {
   const forms=formsFor(value);
   if (!forms.length) return [];
@@ -17219,6 +17253,11 @@ function savedKeyForms(value,aliases=chartSoundAliases) {
   return [...new Set([...candidates,...forms.slice(1)])];
 }
 function savedKeyClip(value) {
+  const custom=customSound(value);
+  if (custom) {
+    if (custom.blob?.size) return custom;
+    return findAlphabetClip([custom.text],keyAudioIndex);
+  }
   return findAlphabetClip(savedKeyForms(value),keyAudioIndex);
 }
 function setSoundStatus(text) {
@@ -17229,6 +17268,7 @@ async function prepareKeyAudio(catalog) {
  const aliases=alphabetSoundAliases(window.learningAlphabetRows(),overrides);
  const values=new Set(stepsFor([...layouts.windows,...layouts.mac]).map(step=>step.value));
  const forms=[...values].flatMap(value=>savedKeyForms(value,aliases));
+ forms.push(...[...customSounds.values()].map(item=>item.text));
  const index=await readAlphabetClips(catalog.words,catalog.materials,forms);
  return {index,aliases};
 }
@@ -17266,7 +17306,8 @@ async function drainKeySounds() {
   const value=soundQueue.shift();
   const forms=formsFor(value);
   const saved=savedKeyClip(value);
-  const voice=saved?null:laoVoice();
+  const custom=customSound(value);
+  const voice=saved||custom?null:laoVoice();
   const finish=()=>{
     if (run!==soundRun) return;
     clearTimeout(soundTimeout);
@@ -17275,21 +17316,22 @@ async function drainKeySounds() {
     void drainKeySounds();
   };
   if (!saved&&!voice) {
-    setSoundStatus(display(value)+' 暂无发音，可补生成或保存参考录音。');
+    setSoundStatus(custom?'示例 '+custom.text+' 暂无录音，可在示例设置里补录或生成。':display(value)+' 暂无发音，可补生成或保存参考录音。');
     finish();
     return;
   }
   const text=saved?.text||forms.at(-1);
   const fromChart=alphabetSoundKey(text)===alphabetSoundKey(value);
   const family=charClass(value,rules)==='vowel'&&codaVowelSoundForms(value).length===2;
-  setSoundStatus(family?'元音共用发音 · '+text.replace(/[xX×]/gu,'◌'):
+  setSoundStatus(custom?'自选示例发音 · '+custom.text:
+    family?'元音共用发音 · '+text.replace(/[xX×]/gu,'◌'):
     fromChart?'按键发音 · '+display(value):'按键发音示例 · '+text);
   const failed=()=>{
     if (run!==soundRun) return;
     setSoundStatus('发音暂时无法播放，请再点一次键帽。');
     finish();
   };
-  soundTimeout=setTimeout(finish,2100);
+  soundTimeout=setTimeout(finish,custom?60000:2100);
   if (voice) {
     const utterance=currentUtterance=new SpeechSynthesisUtterance(text);
     utterance.voice=voice;
@@ -17322,10 +17364,205 @@ function soundKey(value) {
   soundQueue.push(value);
   void drainKeySounds();
 }
+const soundSettingPrefix='lao-key-sample:';
+async function readCustomSounds() {
+  const db=await openDB();
+  const tx=db.transaction('cloud_meta','readonly');
+  const done=transactionDone(tx);
+  const rows=await request(tx.objectStore('cloud_meta').getAll(IDBKeyRange.bound(soundSettingPrefix,soundSettingPrefix+'\uffff')));
+  await done;
+  return new Map(rows.filter(item=>item?.key&&item.text).map(item=>[item.key,item]));
+}
+async function saveCustomSound(key,item) {
+  const db=await openDB();
+  const tx=db.transaction('cloud_meta','readwrite');
+  const done=transactionDone(tx);
+  const store=tx.objectStore('cloud_meta');
+  if (item) store.put(item,soundSettingPrefix+key);
+  else store.delete(soundSettingPrefix+key);
+  await done;
+}
+function keyStep(code,requested) {
+  const key=layouts[activeLayout].find(row=>row.code===code);
+  return key?.[requested]?{...key,layer:requested,value:key[requested]}:null;
+}
+function editorField() {return soundEditor.querySelector('[data-kt-example-text]');}
+function editorStatus(message) {soundEditor.querySelector('[data-kt-edit-status]').textContent=message;}
+function closeSoundEditor() {soundEditor.close();}
+function openKeyDetails(step,editing=false) {
+  if (!step) return;
+  if (editing&&!data) {setSoundStatus('正在读取本机示例，请稍候。');return;}
+  // Reuse the normal replay when clicking the same glyph again after closing details.
+  stopAudio();stopKeySounds();highlightCard(null);
+  selected=step.code;selectedLayer=step.layer;
+  if (editing&&!formsFor(step.value).length) {
+    setSoundStatus('请选择可发音的字母、数字或元音符号。');
+    return;
+  }
+  const current=customSound(step.value);
+  soundDraft={step,original:current,clip:current?.blob?current:null,recording:null,stream:null,busy:false};
+  soundEditor.innerHTML='<header class="kt-header"><h2 id="ktSoundEditorTitle">'+(editing?'示例发音设置':'按键详情')+
+    ' · '+h(stepLabel(step))+'</h2><button type="button" data-kt-edit="close" aria-label="关闭按键详情">×</button></header>'+
+    (editing?'<p lang="lo" class="kt-edit-glyph">'+h(display(step.value))+'</p>'+
+      '<form data-kt-sound-form><label>示例老挝语<input lang="lo" data-kt-example-text list="kt-example-words" maxlength="120" required autocomplete="off"></label>'+
+      '<datalist id="kt-example-words">'+(insight.ktSamples||[]).map(item=>'<option value="'+h(item.text)+'">'+h(item.meaning)+'</option>').join('')+'</datalist>'+
+      '<div class="kt-editor-actions"><button type="button" data-kt-edit="preview">试听</button><button type="button" data-kt-edit="generate">重新生成发音</button>'+
+      '<button type="button" data-kt-edit="record">录制我的发音</button></div>'+
+      '<p role="status" data-kt-edit-status></p><div class="kt-editor-actions"><button class="primary" type="submit">保存示例</button>'+
+      (current?'<button type="button" data-kt-edit="reset">恢复默认</button>':'')+'</div></form>':
+      layerDetail(step,false)+(formsFor(step.value).length?'<button type="button" data-kt-edit="settings">设置示例发音</button>':''));
+  if (editing) {
+    const saved=savedKeyClip(step.value);
+    const form=editorField();
+    const example=saved?.text&&!/[xX×◌]/u.test(saved.text)?saved.text:'';
+    form.value=current?.text||((example&&/\p{L}/u.test(example)&&alphabetSoundKey(example)!==alphabetSoundKey(step.value))?example:formsFor(step.value).at(-1));
+    form.oninput=()=>{
+      stopAudio();
+      editorStatus('');
+    };
+    soundEditor.querySelector('form').onsubmit=event=>{
+      event.preventDefault();
+      void commitSoundDraft(false);
+    };
+    if (current) editorStatus(current.kind==='recording'?'已保存我的录音。':current.kind==='generated'?'已保存重新生成的发音。':'已保存示例文字。');
+  }
+  if (!soundEditor.open) soundEditor.showModal();
+}
+function editorText() {
+  const text=editorField()?.value.normalize('NFC').trim()||'';
+  if (!/[\p{Script=Lao}0-9]/u.test(text)||text.length>120) throw Error('请输入有效的老挝语示例，最多 120 个字符。');
+  return text;
+}
+function lockSoundEditor(locked) {
+  const session=soundDraft;
+  if (!session) return;
+  session.busy=locked;
+  for (const control of soundEditor.querySelectorAll('form input,form button')) {
+    control.disabled=locked&&!(control.dataset.ktEdit==='record'&&session.recording?.state==='recording');
+  }
+}
+async function editorClip(text,draft) {
+  if (draft.clip?.text===text) return draft.clip;
+  if (draft.original?.text===text&&draft.original.blob?.size) return draft.original;
+  if (data) {
+    const index=await readAlphabetClips(data.words,data.materials,[text]);
+    const saved=findAlphabetClip([text],index);
+    if (saved) return saved;
+  }
+  return null;
+}
+async function commitSoundDraft(reset) {
+  const draft=soundDraft;
+  if (!draft||draft.busy) return;
+  const key=customSoundKey(draft.step.value);
+  lockSoundEditor(true);
+  try {
+    const text=reset?'':editorText();
+    const clip=reset?null:await editorClip(text,draft);
+    if (keyAudioReady) await keyAudioReady;
+    if (draft!==soundDraft) return;
+    const local=draft.clip?.text===text?draft.clip:draft.original?.text===text?draft.original:null;
+    const item=reset?null:{key,text,kind:local?.kind||'linked',...(local?.blob?{blob:local.blob}:{})};
+    await saveCustomSound(key,item);
+    if (draft!==soundDraft) return;
+    if (item) {
+      customSounds.set(key,item);
+      if (clip&&!local?.blob) (keyAudioIndex ||=new Map()).set(alphabetSoundKey(text),clip);
+    } else customSounds.delete(key);
+    soundEditor.close();
+    drawInsight();
+    setSoundStatus(reset?'已恢复默认示例。':clip?'示例发音已保存。':'示例文字已保存。可回到设置录制或生成发音。');
+  } catch(error) {
+    if (draft===soundDraft) editorStatus(error.message);
+  } finally {
+    if (draft===soundDraft) lockSoundEditor(false);
+  }
+}
+async function recordSoundDraft(draft,text) {
+  if (!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined') throw Error('当前浏览器无法录音，请在支持录音的浏览器中打开。');
+  if (typeof recorder!=='undefined'&&recorder||typeof learningRecorder!=='undefined'&&learningRecorder) throw Error('请先结束正在进行的录音。');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if (draft!==soundDraft) {stream.getTracks().forEach(track=>track.stop());return;}
+  draft.stream=stream;
+  try {
+    const media=draft.recording=new MediaRecorder(stream),pieces=[];
+    const button=soundEditor.querySelector('[data-kt-edit=record]');
+    media.ondataavailable=event=>{if (event.data.size) pieces.push(event.data);};
+    media.onerror=()=>{
+      stream.getTracks().forEach(track=>track.stop());
+      if (draft!==soundDraft) return;
+      draft.recording=draft.stream=null;
+      button.textContent='录制我的发音';lockSoundEditor(false);editorStatus('录音失败，请重新录制。');
+    };
+    media.onstop=()=>{
+      stream.getTracks().forEach(track=>track.stop());
+      if (draft!==soundDraft) return;
+      draft.recording=draft.stream=null;
+      const blob=new Blob(pieces,{type:media.mimeType||pieces[0]?.type||'audio/webm'});
+      if (blob.size&&blob.size<=20*1024*1024) {
+        draft.clip={text,blob,kind:'recording'};
+        editorStatus('录音已完成，可以试听后保存。');
+      } else editorStatus('录音为空或超过 20 MiB，请重新录制。');
+      button.textContent='录制我的发音';lockSoundEditor(false);
+    };
+    media.start();
+    button.textContent='结束录音';
+    lockSoundEditor(true);
+    editorStatus('正在录音…');
+  } catch(error) {
+    stream.getTracks().forEach(track=>track.stop());
+    draft.recording=draft.stream=null;
+    throw error;
+  }
+}
+soundEditor.addEventListener('click',async event=>{
+  const verb=event.target.closest('[data-kt-edit]')?.dataset.ktEdit;
+  const draft=soundDraft;
+  if (!verb||!draft) return;
+  if (verb==='close') return closeSoundEditor();
+  if (verb==='settings') return openKeyDetails(draft.step,true);
+  if (verb==='reset'&&!draft.busy&&confirm('恢复这个示例的默认发音？')) return void commitSoundDraft(true);
+  if (verb==='record'&&draft.recording?.state==='recording') return draft.recording.stop();
+  if (draft.busy||verb==='reset') return;
+  lockSoundEditor(true);
+  stopAudio();stopKeySounds();
+  try {
+    const text=editorText();
+    if (verb==='record') await recordSoundDraft(draft,text);
+    if (verb==='generate') {
+      editorStatus('正在重新生成发音…');
+      const blob=await defaultSpeech(text,{force:true,previewOnly:true});
+      if (draft===soundDraft) {
+        draft.clip={text,blob,kind:'generated'};
+        editorStatus('发音已生成，可以试听后保存。');
+      }
+    }
+    if (verb==='preview') {
+      const clip=await editorClip(text,draft);
+      if (draft!==soundDraft) return;
+      if (!clip) throw Error('这段示例暂无录音。');
+      const playing=learningPlayBlob(clip.blob,clip.start||0,clip.end??null);
+      ownedAudio=practiceAudio;
+      await playing;
+    }
+  } catch(error) {
+    if (draft===soundDraft) editorStatus(error.message);
+  } finally {
+    if (draft===soundDraft&&!draft.recording) lockSoundEditor(false);
+  }
+});
+soundEditor.addEventListener('close',()=>{
+  const draft=soundDraft;
+  soundDraft=null;
+  if (draft?.recording?.state==='recording') draft.recording.stop();
+  draft?.stream?.getTracks().forEach(track=>track.stop());
+  stopAudio();
+});
 function soundButtons() {
   return '<details class="kt-menu" data-kt-menu><summary>发音 <small data-kt-sound-state>'+soundState()+'</small></summary>'+
     '<div class="kt-popover kt-sound-controls">'+action('sound','按键发音','aria-pressed="'+keySoundEnabled+'"')+
-    action('fill-sound','补发音','title="为缺少录音的键生成老挝语发音"')+'</div></details>';
+    action('fill-sound','补发音','title="为缺少录音的键生成老挝语发音"')+
+    (tab==='keys'?action('example-settings','设置当前键示例'):'')+'</div></details>';
 }
 function soundState() {return keySoundEnabled?'已开启':'已静音';}
 function filterState() {return filters.size?'已选 '+filters.size:'全部';}
@@ -17358,7 +17595,7 @@ async function fillKeySound() {
     const nextKeys=tab==='train'&&round.length?round.flatMap(item=>pathsFor(item.text)||[]):keySteps().filter(step=>
       !filters.size||[...filters].some(filter=>matchesCategory(filter,charClass(step.value,rules))));
     const values=[lastKeySound,...nextKeys.map(step=>step.value)].filter(Boolean);
-    const missing=[...new Set(values.filter(value=>!savedKeyClip(value)).map(value=>formsFor(value).at(-1)).filter(Boolean))].slice(0,6);
+    const missing=[...new Set(values.filter(value=>!customSound(value)&&!savedKeyClip(value)).map(value=>formsFor(value).at(-1)).filter(Boolean))].slice(0,6);
     if (!missing.length) {setSoundStatus('当前范围没有需要补生成的按键发音。');return;}
     if (!confirm('为 '+missing.length+' 个缺音的示例生成老挝语发音？这会使用已有的在线发音额度，并保存到本机。')) return;
     for (const [i,text] of missing.entries()) {
@@ -17773,13 +18010,17 @@ function vowelInfo(value) {
     return display(c)+' '+position+' · '+([...lengths].join('／')||'长短随完整元音形式');
   }).join('；');
 }
-function layerDetail(step) {
+function layerDetail(step,interactive=true) {
   const category=charClass(step.value,rules);
   const note=step.value? vowelInfo(step.value) || (category==='compound'?'前置 ຫ，按教材高辅音规则归类。':''):'';
   const composition=Array.from(step.value||'').length>1&&category==='combo'?Array.from(step.value,display).join(' + '):'';
-  return '<div class="kt-detail-cell"><small>'+h(step.layer==='base'?'普通':step.layer==='shift'?'Shift':activeLayout==='mac'?'Option':'AltGr')+'</small>'+
-    '<strong lang="lo">'+h(display(step.value))+'</strong><div>'+h(labels[category])+' <kbd>'+h(stepLabel(step))+'</kbd></div>'+
-    (note?'<p>'+h(note)+'</p>':'')+(composition?'<p lang="lo">'+h(composition)+'</p>':'')+'</div>';
+  const custom=customSound(step.value);
+  const tag=interactive?'button':'div';
+  return '<'+tag+' class="kt-detail-cell'+(interactive?' kt-listen-card':'')+'"'+(interactive?' type="button" data-kt-letter-card="'+step.layer+'" title="单击听读，双击打开详情"':'')+'>'+
+    '<small>'+h(step.layer==='base'?'普通':step.layer==='shift'?'Shift':activeLayout==='mac'?'Option':'AltGr')+'</small>'+
+    '<strong lang="lo">'+h(display(step.value))+'</strong><span class="kt-card-info">'+h(labels[category])+' <kbd>'+h(stepLabel(step))+'</kbd></span>'+
+    (note?'<span class="kt-card-note">'+h(note)+'</span>':'')+(composition?'<span class="kt-card-note" lang="lo">'+h(composition)+'</span>':'')+
+    (custom?'<span class="kt-card-note">自选示例 <b lang="lo">'+h(custom.text)+'</b></span>':'')+'</'+tag+'>';
 }
 function showKeysDetail() {
   const key=layouts[activeLayout].find(k=>k.code===selected);
@@ -17799,13 +18040,13 @@ function showKeysDetail() {
     const chars=variants(value);
     return chars.some(variant=>item.text.includes(variant));
   })).sort((a,b)=>Number(b.human)-Number(a.human)||a.text.length-b.text.length).slice(0,4);
-  insight.innerHTML='<div class="kt-insight-title"><h3><kbd>'+h(key.label)+'</kbd></h3></div>'+
+  insight.innerHTML='<div class="kt-insight-title"><h3><kbd>'+h(key.label)+'</kbd></h3>'+
+    action('example-settings','设置示例发音')+'</div>'+
     '<div class="kt-detail-grid">'+['base','shift',...(key.alt?['alt']:[])].map(l=>layerDetail({...key,layer:l,value:key[l]})).join('')+'</div>'+
     (samples.length?'<div class="kt-examples">'+samples.map((item,i)=>{
       const path=pathsFor(item.text);
-      return '<article><strong lang="lo">'+h(item.text)+'</strong> <span>'+h(item.meaning)+'</span>'+
-        (path?'<div class="kt-example-path">'+h(path.map(stepLabel).join(' → '))+'</div>':'')+
-        (item.human?action('example-'+i,'▶ 真人发音'):'')+'</article>';
+      return '<button type="button" class="kt-listen-card" data-kt-word-card="'+i+'" title="单击听读，双击打开详情"><strong lang="lo">'+h(item.text)+'</strong> <span>'+h(item.meaning)+'</span>'+
+        (path?'<span class="kt-example-path">'+h(path.map(stepLabel).join(' → '))+'</span>':'')+'</button>';
     }).join('')+'</div>':'')+
     '<details class="kt-verify"><summary>核对本机输入法</summary><p>切换到系统自带的老挝语输入法，再按一个实体键。这里会显示实际输出和该键的预期结果。</p>'+
       '<input data-kt-verify lang="lo" aria-label="核对本机老挝语键位" autocomplete="off" autocapitalize="off" spellcheck="false"><output data-kt-verification aria-live="polite"></output></details>';
@@ -17881,6 +18122,7 @@ function keyClick(code, chosenLayer) {
   if (tab!=='train') {
     if (tab==='heat'&&!key) return;
     selected=code;
+    selectedLayer=current;
     if (tab==='keys'&&key?.[current]) {
       flashKey(code,true);
       soundKey(key[current]);
@@ -17906,9 +18148,43 @@ function keyClick(code, chosenLayer) {
     if (touchShift||touchAlt) {touchShift=false;touchAlt=false;drawBoard();}
   }
 }
+function highlightCard(card) {
+  clearTimeout(cardTimer);
+  litCard?.classList.remove('kt-playing-card');
+  litCard=card;
+  if (card) {
+    card.classList.add('kt-playing-card');
+    cardTimer=setTimeout(()=>highlightCard(null),1600);
+  }
+}
+function openCardDetails(card) {
+  if (card.matches('[data-kt-letter-card]')) {
+    const step=keyStep(selected,card.dataset.ktLetterCard);
+    if (step) openKeyDetails(step);
+    return;
+  }
+  const item=insight.ktSamples?.[Number(card.dataset.ktWordCard)];
+  if (!item) return;
+  root.close();
+  void learningOpenDetail(item.id).catch(learningError);
+}
 root.addEventListener('click',event=>{
   const clickedMenu=event.target.closest('[data-kt-menu]');
   for (const menu of root.querySelectorAll('[data-kt-menu][open]')) if (menu!==clickedMenu) menu.open=false;
+  const card=event.target.closest('.kt-listen-card');
+  if (card) {
+    if (event.detail>1) return;
+    highlightCard(card);
+    if (card.matches('[data-kt-letter-card]')) {
+      selectedLayer=card.dataset.ktLetterCard;
+      const step=keyStep(selected,selectedLayer);
+      if (step) {stopAudio();soundKey(step.value);}
+    } else {
+      const item=insight.ktSamples?.[Number(card.dataset.ktWordCard)];
+      if (item) void playHuman(item,{savedDefault:true});
+    }
+    return;
+  }
   const button=event.target.closest('[data-kt-action],[data-kt-tab],[data-kt-filter],[data-code]');
   if (!button) return;
   const {ktAction,ktTab,ktFilter,code}=button.dataset;
@@ -17918,7 +18194,10 @@ root.addEventListener('click',event=>{
     updateFilterMenu();
     return;
   }
-  if (code) return keyClick(code,event.target.closest('[data-key-layer]')?.dataset.keyLayer);
+  if (code) {
+    if (tab==='keys'&&event.detail>1) return;
+    return keyClick(code,event.target.closest('[data-key-layer]')?.dataset.keyLayer);
+  }
   if (ktAction==='close') return root.close();
   if (ktAction==='fit') {
     const fit=frame.classList.toggle('kt-fit-all');
@@ -17947,17 +18226,31 @@ root.addEventListener('click',event=>{
     return;
   }
   if (ktAction==='fill-sound') return void fillKeySound();
+  if (ktAction==='example-settings') {
+    const step=keyStep(selected,selectedLayer)||keyStep(selected,'base');
+    if (step) openKeyDetails(step,true);
+    else setSoundStatus('请先选一个可以发音的键。');
+    return;
+  }
   if (ktAction==='hint'&&prompt&&!prompt.finished&&!reveal) {
     stats().hints++;saveStats();reveal=true;updateHint();updateHighlights();return;
   }
   if (ktAction==='listen'&&prompt) return void playHuman(prompt.item);
-  if (ktAction.startsWith('example-')) return void playHuman(insight.ktSamples[Number(ktAction.slice(8))]);
   if (ktAction==='weak') {
     scope=null;settings.mode='weak';setTab('train');start();return;
   }
   if (!prompt) return;
   if (ktAction==='restart') {deck.unshift(prompt.item);stopAudio();stopKeySounds();advance();}
   if (ktAction==='skip') {stopAudio();stopKeySounds();advance();}
+});
+root.addEventListener('dblclick',event=>{
+  if (tab!=='keys'||soundEditor.open) return;
+  const card=event.target.closest('.kt-listen-card');
+  if (card) {openCardDetails(card);return;}
+  const key=event.target.closest('[data-code]');
+  if (!key) return;
+  const step=keyStep(key.dataset.code,event.target.closest('[data-key-layer]')?.dataset.keyLayer||selectedLayer);
+  if (step) openKeyDetails(step);
 });
 root.addEventListener('change',event=>{
   const value=event.target.value;
@@ -17986,7 +18279,7 @@ function trackModifiers(event) {
 }
 document.addEventListener('keyup',trackModifiers,true);
 document.addEventListener('keydown',event=>{
-  if (!root.open) return;
+  if (!root.open||soundEditor.open) return;
   const openMenu=event.key==='Escape'&&find('[data-kt-menu][open]');
   if (openMenu) {
     event.preventDefault();
@@ -17995,6 +18288,10 @@ document.addEventListener('keydown',event=>{
     return;
   }
   trackModifiers(event);
+  const listenCard=event.target.closest?.('.kt-listen-card');
+  if (listenCard&&event.shiftKey&&event.key==='Enter') {
+    event.preventDefault();openCardDetails(listenCard);return;
+  }
   const node=event.target.closest?.('[data-code]');
   if (node&&['Enter',' '].includes(event.key)) {
     event.preventDefault();keyClick(node.dataset.code);return;
@@ -18024,9 +18321,12 @@ window.addEventListener('blur',()=>{
   if (root.open&&(shiftHeld||altHeld)) {shiftHeld=false;altHeld=false;drawBoard();}
 });
 root.addEventListener('close',()=>{
+  if (root.open) return;
+  if (soundEditor.open) soundEditor.close();
   openRun++;clearSession();stopAudio();stopKeySounds();scope=null;data=null;keyAudioIndex=null;keyAudioReady=null;lastKeySound=null;shiftHeld=false;altHeld=false;
   chartSoundAliases=new Map();
-  clearTimeout(pressedTimer);pressedKey='';setSoundStatus('');
+  customSounds=new Map();
+  clearTimeout(pressedTimer);pressedKey='';setSoundStatus('');highlightCard(null);selectedLayer='base';
 });
 async function open(itemId) {
   if (root.open) return;
@@ -18047,7 +18347,10 @@ async function open(itemId) {
   if (document.fonts) void document.fonts.ready.then(()=>{
     if (root.open&&run===openRun) drawBoard();
   });
-  const loading=loadData();
+  const loading=Promise.all([loadData(),readCustomSounds().catch(()=>new Map())]).then(([catalog,custom])=>{
+    if (root.open&&run===openRun) customSounds=custom;
+    return catalog;
+  });
   keyAudioReady=loading.then(prepareKeyAudio).then(({index,aliases})=>{
     if (root.open&&run===openRun) {
       keyAudioIndex=index;

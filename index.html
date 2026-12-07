@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta name="lao-app-build" content="613de1cf0ea88160">
+  <meta name="lao-app-build" content="f0670a7835fce496">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="theme-color" content="#087f70">
@@ -16684,14 +16684,13 @@ learningPanel.addEventListener('keydown',event=>{
 .kt-keyboard-shell {background:var(--kt-board);border:1px solid var(--kt-line);border-radius:16px;padding:10px;overflow:auto;overscroll-behavior-inline:contain}
 .kt-fit {display:none; margin:0 0 5px auto; padding:4px 8px; font-size:12px}
 .kt-keyboard {min-width:660px}
-.kt-keyboard svg {display:block;width:100%;height:auto}
+.kt-keyboard>svg {display:block;width:100%;height:auto}
 .kt-key {outline:none}
 .kt-key[role=button] {cursor:pointer}
 .kt-cap {fill:var(--kt-key);stroke:var(--kt-line);stroke-width:1.25}
-.kt-key-label,.kt-glyph,.kt-mark {fill:var(--kt-ink);pointer-events:none}
+.kt-key-label,.kt-glyph {fill:var(--kt-ink);pointer-events:none}
 .kt-key-label {font-size:11px;font-weight:650}
-.kt-glyph {font-size:20px}
-.kt-mark {font-size:8px}
+.kt-glyph-box {overflow:hidden;pointer-events:none}
 .kt-glyph-row rect {fill:var(--kt-cat-bg,var(--kt-neutral-bg))}
 .kt-glyph-row text {fill:var(--kt-cat-ink,var(--kt-neutral))}
 #laoTyping [data-cat=high],#laoTyping [data-cat=compound] {--kt-cat-bg:var(--kt-high-bg);--kt-cat-ink:var(--kt-high)}
@@ -16708,7 +16707,7 @@ learningPanel.addEventListener('keydown',event=>{
 #laoTyping [data-heat="1"] {--kt-heat:var(--kt-heat1)}
 #laoTyping [data-heat="2"] {--kt-heat:var(--kt-heat2)}
 #laoTyping [data-heat="3"] {--kt-heat:var(--kt-heat3)}
-.kt-keyboard[data-mode=heat] .kt-glyph-row rect,.kt-keyboard[data-mode=heat] .kt-mark {display:none}
+.kt-keyboard[data-mode=heat] .kt-glyph-row rect {visibility:hidden}
 .kt-keyboard[data-mode=heat] .kt-glyph-row text {fill:var(--kt-ink)}
 .kt-keyboard[data-mode=heat] .kt-cap {fill:var(--kt-heat,var(--kt-key))}
 .kt-legend {display:inline-flex;align-items:center;gap:4px;color:var(--kt-muted);font-size:13px}
@@ -16808,7 +16807,6 @@ function makeLayout(rows, option) {
 }
 const layouts = {windows:makeLayout(windowsRows,{}),mac:makeLayout(macRows,macOption)};
 const labels = {letters:'全部辅音',high:'高辅音',middle:'中辅音',low:'低辅音',compound:'高类复合辅音',vowel:'元音',tone:'声调',combo:'元音＋声调',other:'数字与符号'};
-const shortLabels = {high:'高',middle:'中',low:'低',compound:'高复',vowel:'元',tone:'调',combo:'元调',other:''};
 const toneMarks = '່້໊໋';
 const vowelParts = 'ເແໂໃໄະາຳັິີຶືຸູົໍຽ';
 const attached = /[ັິີຶືຸູົໍ່້໊໋໌ຼ]/u;
@@ -16888,6 +16886,25 @@ function soundForms(value,category) {
   if (!example&&(category==='vowel'||category==='combo')) example='ເແໂໃໄ'.includes(value)?value+'ອ':'ອ'+value;
   return [...new Set([value,example].filter(Boolean))];
 }
+function alphabetSoundKey(text) {
+  return canonical(String(text||'').replace(/[\s\u200b◌x×_\-–—]/gu,'')).replace(/ຫລ/gu,'ຫຼ');
+}
+function alphabetSoundAliases(rows,overrides) {
+  const byForm=new Map();
+  rows.forEach((row,r)=>row[2].forEach((original,c)=>{
+    const forms=original.split('|').filter(Boolean);
+    if (!forms.length) return;
+    const custom=String(overrides[r+':'+c]||'').split('|').map(form=>form.trim()).filter(Boolean);
+    for (const form of forms) byForm.set(alphabetSoundKey(form),[...forms,...custom]);
+  }));
+  return byForm;
+}
+function fitKeyGlyph(metrics,width,height,size) {
+  const {actualBoundingBoxLeft:left,actualBoundingBoxRight:right,actualBoundingBoxAscent:above,actualBoundingBoxDescent:below}=metrics;
+  if (![left,right,above,below].every(Number.isFinite)) return {x:width/2,y:height*.66,size};
+  const scale=Math.min(1,(width-8)/Math.max(1,left+right),(height-6)/Math.max(1,above+below));
+  return {x:(width+(left-right)*scale)/2,y:(height+(above-below)*scale)/2,size:size*scale};
+}
 const emptyStats = () => ({keys:{},groups:{},confusion:{},modes:{},kinds:{},wrong:{},hints:0});
 function count(map,id,correct) {
   const row = map[id] ||= {tries:0,correct:0};
@@ -16895,7 +16912,7 @@ function count(map,id,correct) {
   if (correct) row.correct++;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {layouts,stepsFor,charClass,canonical,inputPath,inspectInput,count,rate,display,soundForms};
+  module.exports = {layouts,stepsFor,charClass,canonical,inputPath,inspectInput,count,rate,display,soundForms,alphabetSoundKey,alphabetSoundAliases,fitKeyGlyph};
 }
 if (typeof document==='undefined') return;
 
@@ -16921,6 +16938,7 @@ let activeLayout='windows', tab='keys', layer='both', filters=new Set(), selecte
 let data=null, rules=null, scope=null, prompt=null, deck=[], typed='', inputEvent=null, composed=false, openRun=0, audioRun=0, reveal=false, ownedAudio=null;
 let recent=[], roundTotal=0, roundDone=0, pressedKey='', pressedTimer=0;
 let keySoundEnabled=true, keyAudioIndex=null, keyAudioReady=null, soundRun=0, soundBusy=false, keyAudio=null, keyURL='', currentUtterance=null, lastKeySound=null;
+let chartSoundAliases=new Map();
 let fillJob=null;
 const soundQueue=[];
 let settings={mode:'keys-consonant',consonant:'high',difficulty:'teach',source:'all',group:'',course:'',input:'virtual'};
@@ -17032,7 +17050,7 @@ async function loadData() {
       tags:tagList(w.category||w.tags), favorite:fav.has(id)||related.some(m=>fav.has(m.id)), units:phoneticUnits.get(w.word),
       learned:!!(rating||w.lastReviewed||w.reviews), mastered:['green','mastered','familiar'].includes(rating),
       error:!!(w.needsExtraPractice||w.mistakes||keys.some(k=>pastErrors.has('word:'+k))),
-      human:related.some(m=>hasHuman(m,w.word)) || !!(w.hasAudio||w.audio||w.audioData||w.audioDataUrl)
+      human:related.some(m=>hasHuman(m,w.word)) || !!(w._hasStoredAudio||w.hasAudio||w.audio||w.audioData||w.audioDataUrl)
     });
   };
   const dictionary=words.filter(w=>w.syncId).map(makeWord);
@@ -17090,46 +17108,69 @@ function formsFor(value) {
   if (/^[0-9໐-໙]$/u.test(value)) return [value,nsDigits['0123456789໐໑໒໓໔໕໖໗໘໙'.indexOf(value)%10]];
   return soundForms(value,charClass(value,rules));
 }
+function savedKeyForms(value) {
+  const forms=formsFor(value);
+  return [...new Set([...forms.slice(0,1),...(chartSoundAliases.get(alphabetSoundKey(value))||[]),...forms.slice(1)].filter(Boolean))];
+}
+function savedKeyClip(value) {
+  for (const form of savedKeyForms(value)) {
+    const clip=keyAudioIndex?.get(alphabetSoundKey(form));
+    if (clip) return clip;
+  }
+  return null;
+}
 function setSoundStatus(text) {
   if (soundStatus.textContent!==text) soundStatus.textContent=text;
 }
 async function prepareKeyAudio(catalog) {
+  const overrides=await readAlphabetOverrides().catch(()=>({}));
+  const aliases=alphabetSoundAliases(window.learningAlphabetRows(),overrides);
   const values=new Set(stepsFor([...layouts.windows,...layouts.mac]).map(step=>step.value));
-  const wanted=new Set([...values].flatMap(formsFor));
+  const wanted=new Set([...values].flatMap(value=>formsFor(value).length?
+    [...formsFor(value),...(aliases.get(alphabetSoundKey(value))||[])].map(alphabetSoundKey):[]));
   const index=new Map(), refs=new Map();
+  const words=catalog.words.filter(word=>wanted.has(alphabetSoundKey(word.word)));
+  const linkedWords=new Map(words.flatMap(word=>syncKeys(word).map(id=>[id,word.word])));
   for (const m of catalog.materials) {
-    if (!wanted.has(m.textLao)) continue;
+    const source=m.textLao||(m.linkedWordSyncIds||[]).map(id=>linkedWords.get(id)).find(Boolean);
+    const key=alphabetSoundKey(source);
+    if (!key||!wanted.has(key)) continue;
     for (const ref of m.audioSources||[]) {
       const text=ref.recordedText||ref.text;
-      if (!learningIsReference(ref)||ref.needsReview||(text?text!==m.textLao:m.audioNeedsReview)||!ref.assetId) continue;
-      const previous=refs.get(m.textLao);
-      const manual=ref.source==='user';
-      if (!previous||Number(manual)>Number(previous.manual)||manual===previous.manual&&(m.updatedAt||0)>=previous.updatedAt) {
-        refs.set(m.textLao,{...ref,manual,updatedAt:m.updatedAt||0});
-      }
+      if (!learningIsReference(ref)||ref.needsReview||(text?alphabetSoundKey(text)!==key:m.audioNeedsReview)||!ref.assetId) continue;
+      if (!refs.has(key)) refs.set(key,[]);
+      refs.get(key).push({...ref,text:text||source,manual:ref.source==='user',updatedAt:m.updatedAt||0});
     }
   }
-  const [saved,assets]=await Promise.allSettled([
-    readDefaultAudioCandidates(text=>wanted.has(text)),
-    qiReadRows('learningAudio',[...new Set([...refs.values()].map(ref=>ref.assetId))])
+  const [saved,assets,entries]=await Promise.allSettled([
+    readDefaultAudioCandidates(text=>wanted.has(alphabetSoundKey(text))),
+    qiReadRows('learningAudio',[...new Set([...refs.values()].flatMap(list=>list.map(ref=>ref.assetId)))]),
+    // Navigation entries carry an audio flag. Fetch only matching recordings, as the alphabet page does on play.
+    qiReadRows('entries',words.filter(word=>word._hasStoredAudio||word.audio||word.audioData||word.audioDataUrl).map(word=>word.id))
   ]);
-  for (const [text,ref] of refs) {
-    const asset=assets.value?.get(ref.assetId);
-    if (asset?.blob?.size&&!asset.deleted) index.set(text,{blob:asset.blob,start:ref.start||0,end:ref.end??null});
+  for (const [key,list] of refs) {
+    list.sort((a,b)=>Number(b.manual)-Number(a.manual)||b.updatedAt-a.updatedAt);
+    const ref=list.find(ref=>{
+      const asset=assets.value?.get(ref.assetId);
+      return asset?.blob?.size&&!asset.deleted;
+    });
+    if (ref) index.set(key,{blob:assets.value.get(ref.assetId).blob,start:ref.start||0,end:ref.end??null,text:ref.text});
   }
-  for (const word of catalog.words) {
-    if (!wanted.has(word.word)||index.has(word.word)||word.audioNeedsReview) continue;
+  for (const word of entries.value?.values()||[]) {
+    const key=alphabetSoundKey(word.word);
+    if (!key||index.has(key)||word.audioNeedsReview) continue;
     const blob=audioBlobFor(word);
-    if (blob?.size) index.set(word.word,{blob});
+    if (blob?.size) index.set(key,{blob,text:word.word});
   }
   for (const [text,rows] of saved.value||[]) {
-    if (index.has(text)) continue;
+    const key=alphabetSoundKey(text);
+    if (!key||index.has(key)) continue;
     try {
       const blob=await chooseDefaultAudio(text,rows);
-      if (blob?.size) index.set(text,{blob});
+      if (blob?.size) index.set(key,{blob,text});
     } catch { /* A conflicting legacy cache entry needs the app's normal audio review. */ }
   }
-  return index;
+  return {index,aliases};
 }
 function laoVoice() {
   return window.speechSynthesis?.getVoices().find(voice=>voice.localService&&/^lo(?:[-_]|$)/i.test(voice.lang));
@@ -17164,7 +17205,7 @@ async function drainKeySounds() {
   if (run!==soundRun) return;
   const value=soundQueue.shift();
   const forms=formsFor(value);
-  const saved=forms.find(text=>keyAudioIndex?.has(text));
+  const saved=savedKeyClip(value);
   const voice=saved?null:laoVoice();
   const finish=()=>{
     if (run!==soundRun) return;
@@ -17178,8 +17219,9 @@ async function drainKeySounds() {
     finish();
     return;
   }
-  const text=saved||forms.at(-1);
-  setSoundStatus(text===value?'按键发音 · '+display(value):'按键发音示例 · '+text);
+  const text=saved?.text||forms.at(-1);
+  const fromChart=alphabetSoundKey(text)===alphabetSoundKey(value);
+  setSoundStatus(fromChart?'按键发音 · '+display(value):'按键发音示例 · '+text);
   const failed=()=>{
     if (run!==soundRun) return;
     setSoundStatus('发音暂时无法播放，请再点一次键帽。');
@@ -17195,7 +17237,7 @@ async function drainKeySounds() {
     window.speechSynthesis.speak(utterance);
     return;
   }
-  const clip=keyAudioIndex.get(text);
+  const clip=saved;
   keyAudio ||= new Audio();
   keyAudio.onended=finish;
   keyAudio.onerror=failed;
@@ -17239,14 +17281,14 @@ async function fillKeySound() {
     const nextKeys=tab==='train'&&round.length?round.flatMap(item=>pathsFor(item.text)||[]):keySteps().filter(step=>
       !filters.size||[...filters].some(filter=>matchesCategory(filter,charClass(step.value,rules))));
     const values=[lastKeySound,...nextKeys.map(step=>step.value)].filter(Boolean);
-    const missing=[...new Set(values.map(formsFor).filter(forms=>forms.length&&!forms.some(text=>keyAudioIndex?.has(text))).map(forms=>forms.at(-1)))].slice(0,6);
+    const missing=[...new Set(values.filter(value=>!savedKeyClip(value)).map(value=>formsFor(value).at(-1)).filter(Boolean))].slice(0,6);
     if (!missing.length) {setSoundStatus('当前范围没有需要补生成的按键发音。');return;}
     if (!confirm('为 '+missing.length+' 个缺音的示例生成老挝语发音？这会使用已有的在线发音额度，并保存到本机。')) return;
     for (const [i,text] of missing.entries()) {
       if (!root.open||run!==openRun) return;
       setSoundStatus('正在补发音 '+(i+1)+' / '+missing.length+' · '+text);
       const blob=await defaultSpeech(text);
-      if (root.open&&run===openRun) (keyAudioIndex ||= new Map()).set(text,{blob});
+      if (root.open&&run===openRun) (keyAudioIndex ||= new Map()).set(alphabetSoundKey(text),{blob,text});
     }
     if (root.open&&run===openRun) setSoundStatus('补发音完成，可以继续跟打。');
   } catch (error) {
@@ -17577,11 +17619,22 @@ function keyLayer() {
   if (shiftHeld||touchShift) return 'shift';
   return tab==='train'?'both':layer;
 }
+const glyphMeasure=document.createElement('canvas').getContext('2d');
+const glyphFont='"Lao Looped App","Noto Sans Lao",Phetsarath,sans-serif';
+function keyGlyph(text,width,height,size) {
+  if (glyphMeasure) {
+    glyphMeasure.font=size+'px '+glyphFont;
+    glyphMeasure.textAlign='center';
+    glyphMeasure.textBaseline='alphabetic';
+  }
+  const fitted=fitKeyGlyph(glyphMeasure?.measureText(text)||{},width,height,size);
+  return '<text class="kt-glyph" lang="lo" x="'+fitted.x+'" y="'+fitted.y+'" font-size="'+fitted.size+'" text-anchor="middle">'+h(text)+'</text>';
+}
 function drawBoard() {
   const show=keyLayer(), stat=stats();
   board.dataset.mode=tab==='heat'?'heat':'category';
   board.dataset.layer=show;
-  board.innerHTML='<svg viewBox="0 0 930 374" aria-label="'+(activeLayout==='mac'?'macOS':'Windows')+' 老挝语键盘">'+
+  board.innerHTML='<svg viewBox="0 0 930 449" aria-label="'+(activeLayout==='mac'?'macOS':'Windows')+' 老挝语键盘">'+
     keyGeometry().map((row,y)=>{
       let offset=0;
       return row.map(key=>{
@@ -17595,14 +17648,15 @@ function drawBoard() {
         const focusable=tab==='keys'||!key.modifier||tab==='train'&&
           (key.code.startsWith('Shift')||key.code.startsWith('Alt')||key.code==='Backspace');
         const texts=key.modifier?'' : values.map((l,i)=>{
-          const value=key[l], cat=classes[i], y=show==='both'?40+i*24:53;
-          return '<g data-cat="'+cat+'" data-key-layer="'+l+'" class="kt-glyph-row"><rect x="5" y="'+(y-20)+'" width="'+(w-10)+'" height="23" rx="5"/>'+
-            '<text class="kt-glyph" lang="lo" x="'+(w/2-4)+'" y="'+y+'" text-anchor="middle">'+h(value==='\u200b'?'ZWSP':display(value))+'</text>'+
-            '<text class="kt-mark" x="'+(w-8)+'" y="'+(y-3)+'" text-anchor="end">'+(shortLabels[cat]||'')+'</text></g>';
+          const value=key[l],cat=classes[i],dual=show==='both',y=dual?20+i*31:23;
+          const width=w-10,height=dual?28:55;
+          return '<g data-cat="'+cat+'" data-key-layer="'+l+'" class="kt-glyph-row"><rect x="5" y="'+y+'" width="'+width+'" height="'+height+'" rx="5"/>'+
+            '<svg class="kt-glyph-box" x="5" y="'+y+'" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+
+            keyGlyph(value==='\u200b'?'ZWSP':display(value),width,height,dual?20:25)+'</svg></g>';
         }).join('');
-        return '<g class="kt-key'+(dim?' kt-dim':'')+'" data-code="'+key.code+'" data-heat="'+heat+'" transform="translate('+(x*62+2)+' '+(y*74+2)+')" '+
+        return '<g class="kt-key'+(dim?' kt-dim':'')+'" data-code="'+key.code+'" data-heat="'+heat+'" transform="translate('+(x*62+2)+' '+(y*89+2)+')" '+
           (focusable?'tabindex="0" role="button" aria-label="'+h(label)+'"':'aria-hidden="true"')+'>'+
-          '<rect class="kt-cap" x="0" y="0" width="'+w+'" height="69" rx="8"/><text class="kt-key-label" x="8" y="'+(key.modifier?39:15)+'">'+h(key.label)+'</text>'+texts+'</g>';
+          '<rect class="kt-cap" x="0" y="0" width="'+w+'" height="84" rx="8"/><text class="kt-key-label" x="8" y="'+(key.modifier?46:15)+'">'+h(key.label)+'</text>'+texts+'</g>';
       }).join('');
     }).join('')+'</svg>';
   updateHighlights();
@@ -17883,6 +17937,7 @@ window.addEventListener('blur',()=>{
 });
 root.addEventListener('close',()=>{
   openRun++;clearSession();stopAudio();stopKeySounds();scope=null;data=null;keyAudioIndex=null;keyAudioReady=null;lastKeySound=null;shiftHeld=false;altHeld=false;
+  chartSoundAliases=new Map();
   clearTimeout(pressedTimer);pressedKey='';setSoundStatus('');
 });
 async function open(itemId) {
@@ -17901,13 +17956,20 @@ async function open(itemId) {
   draw();
   status.textContent='正在读取学习资料…';
   root.showModal();
+  if (document.fonts) void document.fonts.ready.then(()=>{
+    if (root.open&&run===openRun) drawBoard();
+  });
+  const loading=loadData();
+  keyAudioReady=loading.then(prepareKeyAudio).then(({index,aliases})=>{
+    if (root.open&&run===openRun) {
+      keyAudioIndex=index;
+      chartSoundAliases=aliases;
+    }
+  }).catch(()=>{if(root.open&&run===openRun)keyAudioIndex=new Map();});
   try {
-    const loaded=await loadData();
+    const loaded=await loading;
     if (!root.open||run!==openRun) return;
     data=loaded;
-    keyAudioReady=prepareKeyAudio(data).then(index=>{
-      if (root.open&&run===openRun) keyAudioIndex=index;
-    }).catch(()=>{if(root.open&&run===openRun)keyAudioIndex=new Map();});
     if (itemId) {
       scope=data.items.find(item=>item.id===itemId);
       if (!scope) {

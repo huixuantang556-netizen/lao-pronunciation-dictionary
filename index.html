@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta name="lao-app-build" content="f0670a7835fce496">
+  <meta name="lao-app-build" content="f559a29ed1c2f7ad">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="theme-color" content="#087f70">
@@ -2951,16 +2951,112 @@ function codaVowelDisplay(text){
 }
 function codaVowelKnowledge(){
  const form=(text,label)=>'<button type="button" class="coda-vowel-audio" data-coda-vowel-speech="'+codaEscape(text)+'" aria-label="播放'+label+' '+codaEscape(text)+'"><small>'+label+'</small><span lang="lo">'+codaVowelDisplay(text)+'</span><small>▶ 点读</small></button>';
- return '<div class="coda-knowledge-header"><div><h3>元音形变</h3><p class="coda-muted">十组写法对照 · ★ 为当前重点 · 注意 ຽ 与 ຍ 不同</p></div><button type="button" id="codaEnterPractice" class="primary">开始练习 →</button></div><div class="coda-vowel-grid">'+CodaLesson.vowels.map((r,i)=>'<article class="coda-vowel-pair"><header><span>第 '+(i+1)+' 组 · '+codaLabels[r.vowelLength]+'</span>'+(codaPriority.has(r.ruleId)?'<span class="coda-vowel-badge">★ 重点</span>':'')+'</header><div class="coda-vowel-compare">'+form(r.baseVowel,'原始元音')+'<span class="coda-vowel-arrow" aria-hidden="true">→</span>'+form(r.closedVowel,'遇尾辅音后')+'</div></article>').join('')+'</div><p class="coda-muted">点击优先播放已有个人录音，其次使用已缓存发音。◌ 表示辅音位置，右侧末尾的 ◌ 表示尾辅音位置。形变规则不代表任意组合都成立。</p>';
+ return '<div class="coda-knowledge-header"><div><h3>元音形变</h3><p class="coda-muted">十组写法对照 · ★ 为当前重点 · 注意 ຽ 与 ຍ 不同</p></div><button type="button" id="codaEnterPractice" class="primary">开始练习 →</button></div><div class="coda-vowel-grid">'+CodaLesson.vowels.map((r,i)=>'<article class="coda-vowel-pair"><header><span>第 '+(i+1)+' 组 · '+codaLabels[r.vowelLength]+'</span>'+(codaPriority.has(r.ruleId)?'<span class="coda-vowel-badge">★ 重点</span>':'')+'</header><div class="coda-vowel-compare">'+form(r.baseVowel,'原始元音')+'<span class="coda-vowel-arrow" aria-hidden="true">→</span>'+form(r.closedVowel,'遇尾辅音后')+'</div></article>').join('')+'</div><p class="coda-muted">原始元音与形变写法共用一段发音，优先使用原始元音已有的录音。◌ 表示辅音位置，右侧末尾的 ◌ 表示尾辅音位置。形变规则不代表任意组合都成立。</p>';
 }
-async function codaPlayVowel(text){
- const key=s=>String(s||'').normalize('NFC').replace(/[\s\u200b◌xX×_–—-]/g,'');
- const matches=(await allEntries()).filter(x=>key(x.word)===key(text)&&hasAudio(x));
- if(matches.length>1){$('#codaStatus').textContent='找到多条同形录音，请到“我的词典”选择对应词条播放，避免播放错误版本。';return;}
- if(matches.length===1){await playEntrySpeech(matches[0],'personal');$('#codaStatus').textContent='正在播放已有录音：'+matches[0].word;return;}
- const cached=(await cloudCacheRows()).find(row=>{try{return key(JSON.parse(row.key)[1])===key(text);}catch(_){return false;}});
- if(cached){await learningPlayBlob(cached.blob);$('#codaStatus').textContent='正在播放本机已保存的发音。';return;}
- $('#codaStatus').textContent='此写法尚未找到已保存的音频，请先在词典中为对应字母录音；形变写法不会自动套用另一种写法的录音。';
+function alphabetSoundKey(text) {
+ const form=String(text||'').normalize('NFC').replace(/[\s\u200b_–—-]/gu,'').replace(/[xX×]/gu,'◌');
+ // These two closed forms contain a consonant letter used as a vowel.
+ if (/^◌[ອວ]◌$/u.test(form)) return form;
+ return form.replace(/◌/gu,'').replace(/ໜ/gu,'ຫນ').replace(/ໝ/gu,'ຫມ').replace(/ຫລ/gu,'ຫຼ')
+  .replace(/ຳ/gu,'ໍາ').replace(/([່້໊໋])ໍ/gu,'ໍ$1');
+}
+function alphabetSoundAliases(rows,overrides) {
+  const byForm=new Map();
+  rows.forEach((row,r)=>row[2].forEach((original,c)=>{
+    const forms=original.split('|').filter(Boolean);
+    if (!forms.length) return;
+    const custom=String(overrides[r+':'+c]||'').split('|').map(form=>form.trim()).filter(Boolean);
+    for (const form of forms) byForm.set(alphabetSoundKey(form),[...forms,...custom]);
+  }));
+  return byForm;
+}
+function codaVowelSoundForms(text) {
+ const key=alphabetSoundKey(text);
+ const rule=CodaLesson.vowels.find(row=>key&&[row.baseVowel,row.closedVowel].some(form=>alphabetSoundKey(form)===key));
+ return rule?[rule.baseVowel,rule.closedVowel]:[text];
+}
+function alphabetSoundCandidates(forms,aliases) {
+ return [...new Set(forms.flatMap(form=>[form,...(aliases.get(alphabetSoundKey(form))||[])]).filter(Boolean))];
+}
+function codaVowelAudioCandidates(text,aliases) {
+ const forms=codaVowelSoundForms(text);
+ const candidates=alphabetSoundCandidates(forms,aliases);
+ if(forms.length===2)candidates.push(forms[0].replace('◌','ອ'));
+ return candidates;
+}
+function findAlphabetClip(forms,index) {
+ for(const form of forms){
+  const clip=index?.get(alphabetSoundKey(form));
+  if(clip)return clip;
+ }
+ return null;
+}
+async function readAlphabetClips(words,materials,forms) {
+ const wanted=new Set(forms.map(alphabetSoundKey).filter(Boolean));
+  const index=new Map(), refs=new Map();
+  const candidates=words.filter(word=>wanted.has(alphabetSoundKey(word.word)));
+  const linkedWords=new Map(candidates.flatMap(word=>syncKeys(word).map(id=>[id,word.word])));
+  for (const m of materials) {
+    if (m.deleted) continue;
+    const source=m.textLao||(m.linkedWordSyncIds||[]).map(id=>linkedWords.get(id)).find(Boolean);
+    const key=alphabetSoundKey(source);
+    if (!key||!wanted.has(key)) continue;
+    for (const ref of m.audioSources||[]) {
+      const text=ref.recordedText||ref.text;
+      if (!learningIsReference(ref)||ref.needsReview||(text?alphabetSoundKey(text)!==key:m.audioNeedsReview)||!ref.assetId) continue;
+      if (!refs.has(key)) refs.set(key,[]);
+      refs.get(key).push({...ref,text:text||source,manual:ref.source==='user',updatedAt:m.updatedAt||0});
+    }
+  }
+  const [saved,assets,entries]=await Promise.allSettled([
+    readDefaultAudioCandidates(text=>wanted.has(alphabetSoundKey(text))),
+    qiReadRows('learningAudio',[...new Set([...refs.values()].flatMap(list=>list.map(ref=>ref.assetId)))]),
+    // Navigation entries carry an audio flag. Fetch only matching recordings, as the alphabet page does on play.
+    qiReadRows('entries',candidates.filter(word=>word._hasStoredAudio||word.audio||word.audioData||word.audioDataUrl).map(word=>word.id))
+  ]);
+  for (const [key,list] of refs) {
+    list.sort((a,b)=>Number(b.manual)-Number(a.manual)||b.updatedAt-a.updatedAt);
+    const ref=list.find(ref=>{
+      const asset=assets.value?.get(ref.assetId);
+      return asset?.blob?.size&&!asset.deleted;
+    });
+    if (ref) index.set(key,{blob:assets.value.get(ref.assetId).blob,start:ref.start||0,end:ref.end??null,text:ref.text});
+  }
+  for (const word of entries.value?.values()||[]) {
+    const key=alphabetSoundKey(word.word);
+    if (!key||index.has(key)||word.audioNeedsReview) continue;
+    const blob=audioBlobFor(word);
+    if (blob?.size) index.set(key,{blob,text:word.word});
+  }
+  for (const [text,rows] of saved.value||[]) {
+    const key=alphabetSoundKey(text);
+    if (!key||index.has(key)) continue;
+    try {
+      const blob=await chooseDefaultAudio(text,rows);
+      if (blob?.size) index.set(key,{blob,text});
+    } catch { /* A conflicting legacy cache entry needs the app's normal audio review. */ }
+  }
+  return index;
+}
+async function codaVowelClip(text) {
+ const [{snap,words},overrides]=await Promise.all([lnGetData(),readAlphabetOverrides().catch(()=>({}))]);
+ const aliases=alphabetSoundAliases(window.learningAlphabetRows(),overrides);
+ const forms=codaVowelAudioCandidates(text,aliases);
+ return findAlphabetClip(forms,await readAlphabetClips(words,snap.learningMaterials,forms));
+}
+let codaVowelPlaybackRun=0;
+async function codaPlayVowel(text,status=$('#codaStatus')){
+ const run=++codaVowelPlaybackRun;
+ stopPracticeAudio();
+ const generation=playbackGeneration;
+ const clip=await codaVowelClip(text);
+ if(run!==codaVowelPlaybackRun||generation!==playbackGeneration||!status?.isConnected)return;
+ if(!clip){
+  status.textContent='这一组元音暂无已保存的发音，录好其中一种写法后，两种写法都能点读。';
+  return;
+ }
+ await learningPlayBlob(clip.blob,clip.start||0,clip.end??null);
+ if(run===codaVowelPlaybackRun)status.textContent='正在播放本组共用发音。';
 }
 function codaVowels(){
  if(!codaVowelPracticing)return codaVowelKnowledge();
@@ -7023,7 +7119,7 @@ const vowelWordAction=practiceWordAction;
 practiceWordAction=async function(detail=false){
  const item=practiceVowelCards().find(x=>x.id===practiceId);if(!item)return vowelWordAction(detail);
  if(detail){stopPracticeAudio();learningModal('元音形变','<p>'+learningEsc(item.meaning)+'</p><div style="font-size:38px;line-height:1.8" aria-label="'+learningEsc(item.note)+'">'+codaVowelDisplay(item.note)+'</div><p>◌ 表示辅音位置；右侧末尾的 ◌ 表示尾辅音位置。正向、反向各为独立题目。</p>');}
- else {stopPracticeAudio();const blob=await codaCachedSpeech(item.word);if(blob)await learningPlayBlob(blob);else $('#practiceResult').textContent='这个形式暂无已保存音频；不会自动生成。';}
+ else await codaPlayVowel(item.word,$('#practiceResult'));
 };
 </script>
 <script data-practice-results>
@@ -16768,6 +16864,25 @@ learningPanel.addEventListener('keydown',event=>{
 .kt-key.kt-miss .kt-cap {stroke:#c65c48;stroke-width:3}
 .kt-hint summary {color:var(--kt-muted);font-size:12px;cursor:pointer}
 .kt-question .kt-hint:empty {display:none}
+.kt-key-tools {width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.kt-option-menus {position:relative;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.kt-menu summary {display:flex;align-items:center;gap:6px;padding:7px 10px;color:var(--kt-ink);background:var(--kt-control);border:1px solid var(--kt-line);border-radius:9px;cursor:pointer;font-size:13px;list-style:none;white-space:nowrap}
+.kt-menu summary::-webkit-details-marker {display:none}
+.kt-menu summary::after {content:'⌄';color:var(--kt-muted);font-size:12px}
+.kt-menu[open] summary {border-color:var(--kt-accent)}
+.kt-menu summary:focus-visible {outline:2px solid var(--kt-accent);outline-offset:2px}
+.kt-menu summary small {color:var(--kt-muted);font-size:11px}
+.kt-popover {position:absolute;top:calc(100% + 6px);right:0;z-index:2;width:min(272px,calc(100vw - 56px));padding:9px;background:var(--kt-surface);border:1px solid var(--kt-line);border-radius:11px;box-shadow:0 10px 24px #122e3228}
+.kt-popover .kt-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#laoTyping .kt-popover [data-kt-filter] {display:flex;align-items:center;gap:5px;text-align:left;padding:6px}
+.kt-filters i {height:10px;width:10px;flex:none;border-radius:50%;background:var(--kt-cat-bg,var(--kt-active));border:1px solid var(--kt-cat-ink,var(--kt-accent))}
+#laoTyping .kt-clear-filters {margin-top:7px;padding:4px 6px;font-size:12px}
+.kt-popover.kt-sound-controls {width:max-content;max-width:calc(100vw - 56px)}
+@media(max-width:600px) {
+  .kt-menu summary {padding:6px 8px}
+  .kt-key-tools {align-items:start}
+  .kt-option-menus {margin-left:auto}
+}
 </style>
 <script data-lao-keyboard="lao-keyboard.js">
 (() => {
@@ -16886,19 +17001,6 @@ function soundForms(value,category) {
   if (!example&&(category==='vowel'||category==='combo')) example='ເແໂໃໄ'.includes(value)?value+'ອ':'ອ'+value;
   return [...new Set([value,example].filter(Boolean))];
 }
-function alphabetSoundKey(text) {
-  return canonical(String(text||'').replace(/[\s\u200b◌x×_\-–—]/gu,'')).replace(/ຫລ/gu,'ຫຼ');
-}
-function alphabetSoundAliases(rows,overrides) {
-  const byForm=new Map();
-  rows.forEach((row,r)=>row[2].forEach((original,c)=>{
-    const forms=original.split('|').filter(Boolean);
-    if (!forms.length) return;
-    const custom=String(overrides[r+':'+c]||'').split('|').map(form=>form.trim()).filter(Boolean);
-    for (const form of forms) byForm.set(alphabetSoundKey(form),[...forms,...custom]);
-  }));
-  return byForm;
-}
 function fitKeyGlyph(metrics,width,height,size) {
   const {actualBoundingBoxLeft:left,actualBoundingBoxRight:right,actualBoundingBoxAscent:above,actualBoundingBoxDescent:below}=metrics;
   if (![left,right,above,below].every(Number.isFinite)) return {x:width/2,y:height*.66,size};
@@ -16912,7 +17014,7 @@ function count(map,id,correct) {
   if (correct) row.correct++;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {layouts,stepsFor,charClass,canonical,inputPath,inspectInput,count,rate,display,soundForms,alphabetSoundKey,alphabetSoundAliases,fitKeyGlyph};
+  module.exports = {layouts,stepsFor,charClass,canonical,inputPath,inspectInput,count,rate,display,soundForms,fitKeyGlyph};
 }
 if (typeof document==='undefined') return;
 
@@ -17106,71 +17208,29 @@ async function playHuman(item) {
 const soundStatus=find('[data-kt-sound-status]');
 function formsFor(value) {
   if (/^[0-9໐-໙]$/u.test(value)) return [value,nsDigits['0123456789໐໑໒໓໔໕໖໗໘໙'.indexOf(value)%10]];
-  return soundForms(value,charClass(value,rules));
+  const category=charClass(value,rules);
+  const group=category==='vowel'?codaVowelSoundForms(value):[];
+  return group.length===2?[value,group[0].replace('◌','ອ')]:soundForms(value,category);
 }
-function savedKeyForms(value) {
+function savedKeyForms(value,aliases=chartSoundAliases) {
   const forms=formsFor(value);
-  return [...new Set([...forms.slice(0,1),...(chartSoundAliases.get(alphabetSoundKey(value))||[]),...forms.slice(1)].filter(Boolean))];
+  if (!forms.length) return [];
+  const candidates=charClass(value,rules)==='vowel'?codaVowelAudioCandidates(value,aliases):alphabetSoundCandidates([value],aliases);
+  return [...new Set([...candidates,...forms.slice(1)])];
 }
 function savedKeyClip(value) {
-  for (const form of savedKeyForms(value)) {
-    const clip=keyAudioIndex?.get(alphabetSoundKey(form));
-    if (clip) return clip;
-  }
-  return null;
+  return findAlphabetClip(savedKeyForms(value),keyAudioIndex);
 }
 function setSoundStatus(text) {
   if (soundStatus.textContent!==text) soundStatus.textContent=text;
 }
 async function prepareKeyAudio(catalog) {
-  const overrides=await readAlphabetOverrides().catch(()=>({}));
-  const aliases=alphabetSoundAliases(window.learningAlphabetRows(),overrides);
-  const values=new Set(stepsFor([...layouts.windows,...layouts.mac]).map(step=>step.value));
-  const wanted=new Set([...values].flatMap(value=>formsFor(value).length?
-    [...formsFor(value),...(aliases.get(alphabetSoundKey(value))||[])].map(alphabetSoundKey):[]));
-  const index=new Map(), refs=new Map();
-  const words=catalog.words.filter(word=>wanted.has(alphabetSoundKey(word.word)));
-  const linkedWords=new Map(words.flatMap(word=>syncKeys(word).map(id=>[id,word.word])));
-  for (const m of catalog.materials) {
-    const source=m.textLao||(m.linkedWordSyncIds||[]).map(id=>linkedWords.get(id)).find(Boolean);
-    const key=alphabetSoundKey(source);
-    if (!key||!wanted.has(key)) continue;
-    for (const ref of m.audioSources||[]) {
-      const text=ref.recordedText||ref.text;
-      if (!learningIsReference(ref)||ref.needsReview||(text?alphabetSoundKey(text)!==key:m.audioNeedsReview)||!ref.assetId) continue;
-      if (!refs.has(key)) refs.set(key,[]);
-      refs.get(key).push({...ref,text:text||source,manual:ref.source==='user',updatedAt:m.updatedAt||0});
-    }
-  }
-  const [saved,assets,entries]=await Promise.allSettled([
-    readDefaultAudioCandidates(text=>wanted.has(alphabetSoundKey(text))),
-    qiReadRows('learningAudio',[...new Set([...refs.values()].flatMap(list=>list.map(ref=>ref.assetId)))]),
-    // Navigation entries carry an audio flag. Fetch only matching recordings, as the alphabet page does on play.
-    qiReadRows('entries',words.filter(word=>word._hasStoredAudio||word.audio||word.audioData||word.audioDataUrl).map(word=>word.id))
-  ]);
-  for (const [key,list] of refs) {
-    list.sort((a,b)=>Number(b.manual)-Number(a.manual)||b.updatedAt-a.updatedAt);
-    const ref=list.find(ref=>{
-      const asset=assets.value?.get(ref.assetId);
-      return asset?.blob?.size&&!asset.deleted;
-    });
-    if (ref) index.set(key,{blob:assets.value.get(ref.assetId).blob,start:ref.start||0,end:ref.end??null,text:ref.text});
-  }
-  for (const word of entries.value?.values()||[]) {
-    const key=alphabetSoundKey(word.word);
-    if (!key||index.has(key)||word.audioNeedsReview) continue;
-    const blob=audioBlobFor(word);
-    if (blob?.size) index.set(key,{blob,text:word.word});
-  }
-  for (const [text,rows] of saved.value||[]) {
-    const key=alphabetSoundKey(text);
-    if (!key||index.has(key)) continue;
-    try {
-      const blob=await chooseDefaultAudio(text,rows);
-      if (blob?.size) index.set(key,{blob,text});
-    } catch { /* A conflicting legacy cache entry needs the app's normal audio review. */ }
-  }
-  return {index,aliases};
+ const overrides=await readAlphabetOverrides().catch(()=>({}));
+ const aliases=alphabetSoundAliases(window.learningAlphabetRows(),overrides);
+ const values=new Set(stepsFor([...layouts.windows,...layouts.mac]).map(step=>step.value));
+ const forms=[...values].flatMap(value=>savedKeyForms(value,aliases));
+ const index=await readAlphabetClips(catalog.words,catalog.materials,forms);
+ return {index,aliases};
 }
 function laoVoice() {
   return window.speechSynthesis?.getVoices().find(voice=>voice.localService&&/^lo(?:[-_]|$)/i.test(voice.lang));
@@ -17221,7 +17281,9 @@ async function drainKeySounds() {
   }
   const text=saved?.text||forms.at(-1);
   const fromChart=alphabetSoundKey(text)===alphabetSoundKey(value);
-  setSoundStatus(fromChart?'按键发音 · '+display(value):'按键发音示例 · '+text);
+  const family=charClass(value,rules)==='vowel'&&codaVowelSoundForms(value).length===2;
+  setSoundStatus(family?'元音共用发音 · '+text.replace(/[xX×]/gu,'◌'):
+    fromChart?'按键发音 · '+display(value):'按键发音示例 · '+text);
   const failed=()=>{
     if (run!==soundRun) return;
     setSoundStatus('发音暂时无法播放，请再点一次键帽。');
@@ -17261,8 +17323,23 @@ function soundKey(value) {
   void drainKeySounds();
 }
 function soundButtons() {
-  return action('sound',keySoundEnabled?'🔊 按键发音':'按键静音','aria-pressed="'+keySoundEnabled+'"')+
-    action('fill-sound','补发音','title="为缺少录音的键生成老挝语发音"');
+  return '<details class="kt-menu" data-kt-menu><summary>发音 <small data-kt-sound-state>'+soundState()+'</small></summary>'+
+    '<div class="kt-popover kt-sound-controls">'+action('sound','按键发音','aria-pressed="'+keySoundEnabled+'"')+
+    action('fill-sound','补发音','title="为缺少录音的键生成老挝语发音"')+'</div></details>';
+}
+function soundState() {return keySoundEnabled?'已开启':'已静音';}
+function filterState() {return filters.size?'已选 '+filters.size:'全部';}
+function filterMenu() {
+  return '<details class="kt-menu" data-kt-menu><summary>分类筛选 <small data-kt-filter-state>'+filterState()+'</small></summary>'+
+    '<div class="kt-popover"><div class="kt-filters" aria-label="高亮类别">'+Object.entries(labels).map(([id,label])=>
+      '<button type="button" data-kt-filter="'+id+'" data-cat="'+id+'" aria-pressed="'+filters.has(id)+'"><i aria-hidden="true"></i>'+label+'</button>').join('')+
+    '</div>'+action('clear-filters','清除筛选','class="kt-clear-filters" '+(filters.size?'':'disabled'))+'</div></details>';
+}
+function updateFilterMenu() {
+  find('[data-kt-filter-state]').textContent=filterState();
+  find('[data-kt-action=clear-filters]').disabled=!filters.size;
+  for (const button of root.querySelectorAll('[data-kt-filter]')) button.setAttribute('aria-pressed',String(filters.has(button.dataset.ktFilter)));
+  drawBoard();
 }
 async function fillKeySound() {
   if (fillJob) {setSoundStatus('正在补发音，请稍候。');return;}
@@ -17568,11 +17645,9 @@ function drawQuestion() {
 }
 function drawControls() {
   if (tab==='keys') {
-    controls.innerHTML='<div class="kt-segments" aria-label="键盘层">'+[['both','完整'],['base','普通'],['shift','Shift']].map(([id,label])=>
+    controls.innerHTML='<div class="kt-key-tools"><div class="kt-segments" aria-label="键盘层">'+[['both','完整'],['base','普通'],['shift','Shift']].map(([id,label])=>
       action('layer-'+id,label,'aria-pressed="'+(layer===id)+'"')).join('')+'</div>'+
-      '<div class="kt-filters" aria-label="高亮类别">'+Object.entries(labels).map(([id,label])=>
-        '<button type="button" data-kt-filter="'+id+'" data-cat="'+id+'" aria-pressed="'+filters.has(id)+'">'+label+'</button>').join('')+'</div>'+
-      '<div class="kt-sound-controls">'+soundButtons()+'</div>';
+      '<div class="kt-option-menus">'+filterMenu()+soundButtons()+'</div></div>';
     return;
   }
   if (tab==='heat') {
@@ -17596,7 +17671,7 @@ function drawControls() {
     select('提示','difficulty',[['teach','教学'],['practice','练习'],['test','测试']])+
     select('实体键盘输入','input',[['virtual','按所选布局映射'],['native','使用系统输入法']])+
     action('start','开始练习','class="primary" '+((useSource||scope)&&!data?'disabled':''))+
-    '<div class="kt-sound-controls">'+soundButtons()+'</div>';
+    '<div class="kt-option-menus">'+soundButtons()+'</div>';
 }
 function keyGeometry() {
   const byCode=new Map(layouts[activeLayout].map(k=>[k.code,k]));
@@ -17832,14 +17907,15 @@ function keyClick(code, chosenLayer) {
   }
 }
 root.addEventListener('click',event=>{
+  const clickedMenu=event.target.closest('[data-kt-menu]');
+  for (const menu of root.querySelectorAll('[data-kt-menu][open]')) if (menu!==clickedMenu) menu.open=false;
   const button=event.target.closest('[data-kt-action],[data-kt-tab],[data-kt-filter],[data-code]');
   if (!button) return;
   const {ktAction,ktTab,ktFilter,code}=button.dataset;
   if (ktTab) return setTab(ktTab);
   if (ktFilter) {
     if (filters.has(ktFilter)) filters.delete(ktFilter);else filters.add(ktFilter);
-    button.setAttribute('aria-pressed',String(filters.has(ktFilter)));
-    drawBoard();
+    updateFilterMenu();
     return;
   }
   if (code) return keyClick(code,event.target.closest('[data-key-layer]')?.dataset.keyLayer);
@@ -17857,11 +17933,16 @@ root.addEventListener('click',event=>{
     return;
   }
   if (ktAction==='start') return start();
+  if (ktAction==='clear-filters') {
+    filters.clear();
+    updateFilterMenu();
+    return;
+  }
   if (ktAction==='sound') {
     keySoundEnabled=!keySoundEnabled;
     save('lao-keyboard-key-sound',keySoundEnabled);
     if (!keySoundEnabled) {stopKeySounds();setSoundStatus('');}
-    button.textContent=keySoundEnabled?'🔊 按键发音':'按键静音';
+    find('[data-kt-sound-state]').textContent=soundState();
     button.setAttribute('aria-pressed',String(keySoundEnabled));
     return;
   }
@@ -17906,6 +17987,13 @@ function trackModifiers(event) {
 document.addEventListener('keyup',trackModifiers,true);
 document.addEventListener('keydown',event=>{
   if (!root.open) return;
+  const openMenu=event.key==='Escape'&&find('[data-kt-menu][open]');
+  if (openMenu) {
+    event.preventDefault();
+    openMenu.open=false;
+    openMenu.querySelector('summary').focus();
+    return;
+  }
   trackModifiers(event);
   const node=event.target.closest?.('[data-code]');
   if (node&&['Enter',' '].includes(event.key)) {

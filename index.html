@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta name="lao-app-build" content="1fe5e02ba9a7c4f5">
+  <meta name="lao-app-build" content="47050c925d0da452">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="theme-color" content="#087f70">
@@ -10301,7 +10301,7 @@ let conversationOpenFavorite;
 function conversationTranslationMount(){
  const entry=document.createElement('button');
  entry.type='button';entry.setAttribute('aria-haspopup','dialog');
- appLabel(entry,'translate','翻译','翻译');appPrimary.append(entry);
+ appLabel(entry,'translate','翻译','翻译');entry.setAttribute('data-lao-translation-entry','');appPrimary.append(entry);
  const dialog=document.createElement('dialog');dialog.className='conversation-translation';
  dialog.setAttribute('aria-labelledby','conversationTranslationTitle');
  dialog.innerHTML='<header><h2 id="conversationTranslationTitle">翻译</h2><button type="button" data-ct-close aria-label="关闭翻译">×</button></header>'+
@@ -16619,6 +16619,1052 @@ learningPanel.addEventListener('keydown',event=>{
   if(status)status.textContent=error.message;
  });
 });
+</script>
+<style data-lao-keyboard="lao-keyboard.css">
+#laoTyping {
+  color-scheme: light dark;
+  --kt-surface: #fcfdfb;
+  --kt-board: #eef4ef;
+  --kt-ink: #193631;
+  --kt-muted: #526d66;
+  --kt-line: #d6e3db;
+  --kt-control: #fff;
+  --kt-key: #f9fbf9;
+  --kt-accent: #007b67;
+  --kt-active: #e1f1e9;
+  --kt-high: #12553d; --kt-high-bg: #dcece2;
+  --kt-mid: #28704d; --kt-mid-bg: #e7f2e8;
+  --kt-low: #376c56; --kt-low-bg: #f0f7ef;
+  --kt-vowel: #265c92; --kt-vowel-bg: #e6eff9;
+  --kt-combo: #326788; --kt-combo-bg: #eff6fc;
+  --kt-tone: #94500f; --kt-tone-bg: #fff1df;
+  --kt-neutral: #536260; --kt-neutral-bg: #eef1ee;
+  --kt-heat0:#f5d5e0; --kt-heat1:#e5d2ef; --kt-heat2:#c4bce8; --kt-heat3:#aaa0de;
+  box-sizing:border-box; width:min(1070px,calc(100vw - 32px)); max-width:none;
+  max-height:calc(100dvh - 32px); padding:24px; overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--kt-line); border-radius:22px; color:var(--kt-ink); background:var(--kt-surface);
+  box-shadow:0 24px 90px #122e3240;
+}
+@media (prefers-color-scheme: dark) {
+  #laoTyping {
+    --kt-surface:#172320; --kt-board:#101d19; --kt-ink:#edf5f1; --kt-muted:#b5c9c0;
+    --kt-line:#405b50; --kt-control:#273932; --kt-key:#24362f; --kt-accent:#8fe0c9; --kt-active:#2b4e41;
+    --kt-high:#cff6dd; --kt-high-bg:#254c39; --kt-mid:#c3edd0; --kt-mid-bg:#315b43;
+    --kt-low:#e1f5e4; --kt-low-bg:#466752; --kt-vowel:#d2e8ff; --kt-vowel-bg:#294664;
+    --kt-combo:#d9efff; --kt-combo-bg:#3b596a; --kt-tone:#ffdfb1; --kt-tone-bg:#634822;
+    --kt-neutral:#cbd5d2; --kt-neutral-bg:#374743;
+    --kt-heat0:#583849; --kt-heat1:#583e67; --kt-heat2:#565080; --kt-heat3:#605995;
+  }
+  #laoTyping button.primary {color:#142a23}
+}
+#laoTyping::backdrop {background:#132b2873}
+#laoTyping [hidden] {display:none!important}
+#laoTyping button,#laoTyping select,#laoTyping textarea,#laoTyping input {color:var(--kt-ink);background:var(--kt-control);border-color:var(--kt-line)}
+#laoTyping button:hover {border-color:var(--kt-accent)}
+#laoTyping button.primary {background:var(--kt-accent);color:var(--kt-surface);border-color:var(--kt-accent)}
+#laoTyping button:focus-visible,#laoTyping select:focus-visible,#laoTyping textarea:focus-visible {outline:2px solid var(--kt-accent);outline-offset:2px}
+#laoTyping [lang=lo] {font-family:"Lao Looped App","Noto Sans Lao",Phetsarath,sans-serif}
+.kt-header,.kt-bar,.kt-controls,.kt-filters,.kt-tabs,.kt-segments,.kt-question-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kt-header,.kt-bar {justify-content:space-between}
+.kt-header {margin-bottom:12px}
+.kt-header h2 {margin:0;font-size:clamp(18px,3vw,25px)}
+.kt-header button {font-size:22px;line-height:1.1}
+.kt-tabs {padding:4px;border-radius:12px;background:var(--kt-board)}
+#laoTyping .kt-tabs button,#laoTyping .kt-segments button {border-color:transparent;background:transparent}
+#laoTyping .kt-tabs [aria-pressed=true],#laoTyping .kt-segments [aria-pressed=true] {background:var(--kt-active);color:var(--kt-ink);border-color:var(--kt-line);font-weight:650}
+.kt-bar label,.kt-controls label,.kt-answer-label {color:var(--kt-muted);margin:0;font-size:13px}
+.kt-layout {display:flex;align-items:center;gap:8px}
+.kt-layout select {width:auto;margin:0}
+.kt-controls {margin:14px 0;align-items:end}
+.kt-controls select {min-width:104px;max-width:250px;margin-top:3px}
+.kt-filters {row-gap:5px}
+#laoTyping .kt-filters button {padding:5px 9px;font-size:12px;color:var(--kt-cat-ink,var(--kt-ink))}
+#laoTyping .kt-filters button[aria-pressed=true] {background:var(--kt-cat-bg,var(--kt-active));outline:1px solid currentColor;outline-offset:-1px}
+#laoTyping .kt-filters button:focus-visible {outline:2px solid var(--kt-accent);outline-offset:2px}
+.kt-keyboard-shell {background:var(--kt-board);border:1px solid var(--kt-line);border-radius:16px;padding:10px;overflow:auto;overscroll-behavior-inline:contain}
+.kt-fit {display:none; margin:0 0 5px auto; padding:4px 8px; font-size:12px}
+.kt-keyboard {min-width:660px}
+.kt-keyboard svg {display:block;width:100%;height:auto}
+.kt-key {outline:none}
+.kt-key[role=button] {cursor:pointer}
+.kt-cap {fill:var(--kt-key);stroke:var(--kt-line);stroke-width:1.25}
+.kt-key-label,.kt-glyph,.kt-mark {fill:var(--kt-ink);pointer-events:none}
+.kt-key-label {font-size:11px;font-weight:650}
+.kt-glyph {font-size:20px}
+.kt-mark {font-size:8px}
+.kt-glyph-row rect {fill:var(--kt-cat-bg,var(--kt-neutral-bg))}
+.kt-glyph-row text {fill:var(--kt-cat-ink,var(--kt-neutral))}
+#laoTyping [data-cat=high],#laoTyping [data-cat=compound] {--kt-cat-bg:var(--kt-high-bg);--kt-cat-ink:var(--kt-high)}
+#laoTyping [data-cat=middle] {--kt-cat-bg:var(--kt-mid-bg);--kt-cat-ink:var(--kt-mid)}
+#laoTyping [data-cat=low] {--kt-cat-bg:var(--kt-low-bg);--kt-cat-ink:var(--kt-low)}
+#laoTyping [data-cat=vowel] {--kt-cat-bg:var(--kt-vowel-bg);--kt-cat-ink:var(--kt-vowel)}
+#laoTyping [data-cat=combo] {--kt-cat-bg:var(--kt-combo-bg);--kt-cat-ink:var(--kt-combo)}
+#laoTyping [data-cat=tone] {--kt-cat-bg:var(--kt-tone-bg);--kt-cat-ink:var(--kt-tone)}
+#laoTyping [data-cat=other] {--kt-cat-bg:var(--kt-neutral-bg);--kt-cat-ink:var(--kt-neutral)}
+.kt-dim {opacity:.32}
+.kt-key[role=button]:hover .kt-cap,.kt-key:focus-visible .kt-cap,.kt-key.kt-selected .kt-cap {stroke:var(--kt-accent);stroke-width:2}
+.kt-key.kt-next-key .kt-cap,.kt-key.kt-held .kt-cap {fill:var(--kt-active);stroke:var(--kt-accent);stroke-width:3}
+#laoTyping [data-heat="0"] {--kt-heat:var(--kt-heat0)}
+#laoTyping [data-heat="1"] {--kt-heat:var(--kt-heat1)}
+#laoTyping [data-heat="2"] {--kt-heat:var(--kt-heat2)}
+#laoTyping [data-heat="3"] {--kt-heat:var(--kt-heat3)}
+.kt-keyboard[data-mode=heat] .kt-glyph-row rect,.kt-keyboard[data-mode=heat] .kt-mark {display:none}
+.kt-keyboard[data-mode=heat] .kt-glyph-row text {fill:var(--kt-ink)}
+.kt-keyboard[data-mode=heat] .kt-cap {fill:var(--kt-heat,var(--kt-key))}
+.kt-legend {display:inline-flex;align-items:center;gap:4px;color:var(--kt-muted);font-size:13px}
+.kt-legend i {display:block;width:15px;height:15px;border-radius:4px;background:var(--kt-heat)}
+.kt-insight {margin-top:14px}
+.kt-insight:empty {display:none}
+.kt-insight h3 {font:600 16px/1.35 system-ui,sans-serif;margin:0 0 8px}
+.kt-insight p {font-size:13px;margin:5px 0;color:var(--kt-muted)}
+.kt-detail-grid,.kt-stats,.kt-examples {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+.kt-detail-cell,.kt-examples article,.kt-stats span {border:1px solid var(--kt-line);border-radius:10px;padding:9px 12px}
+.kt-detail-cell strong {display:block;font-size:25px;line-height:1.55}
+.kt-detail-cell small,.kt-example-path {color:var(--kt-muted);font-size:12px}
+.kt-examples {margin-top:8px}
+.kt-examples article strong {display:inline-block;font-size:17px;line-height:1.65}
+.kt-examples article span {font-size:13px}
+.kt-examples button {padding:4px 8px;margin-top:4px;font-size:12px}
+.kt-stats {margin-top:8px;font-size:13px}
+.kt-verify {margin-top:12px;color:var(--kt-muted);font-size:13px}
+.kt-verify output {display:block;margin-top:4px}
+.kt-question {padding:12px 14px;margin-bottom:12px;border:1px solid var(--kt-line);border-radius:12px}
+.kt-prompt {display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.kt-prompt strong {font-size:27px;line-height:1.65;white-space:pre-wrap}
+.kt-answer-label textarea {min-height:49px;max-height:180px;font-size:20px;line-height:1.65;margin-bottom:7px}
+.kt-question-actions button {font-size:13px;padding:5px 9px}
+.kt-hint p {margin:6px 0}
+.kt-hint ol {display:flex;gap:5px;overflow:auto;list-style:none;padding:0 0 3px;margin:6px 0 0}
+.kt-hint li {flex:none;display:grid;gap:2px;text-align:center;min-width:42px;padding:4px;border:1px solid var(--kt-line);border-radius:7px}
+.kt-hint kbd,.kt-detail-cell kbd {font-size:11px}
+.kt-status {margin:7px 0 0;min-height:1.45em;font-size:13px;color:var(--kt-muted)}
+@media(max-width:600px) {
+  #laoTyping {width:calc(100vw - 12px);max-height:calc(100dvh - 12px);padding:12px;border-radius:14px}
+  .kt-bar {align-items:start}
+  .kt-layout select {padding:7px}
+  .kt-keyboard-shell {padding:6px}
+  .kt-keyboard {min-width:630px}
+  .kt-fit {display:block}
+  .kt-fit-all .kt-keyboard {min-width:0}
+  .kt-controls select {max-width:160px}
+}
+</style>
+<script data-lao-keyboard="lao-keyboard.js">
+(() => {
+'use strict';
+const rowCodes = [
+  ['Backquote', ...Array.from('1234567890', n => 'Digit'+n), 'Minus','Equal'],
+  [...Array.from('QWERTYUIOP', k => 'Key'+k),'BracketLeft','BracketRight','Backslash'],
+  [...Array.from('ASDFGHJKL', k => 'Key'+k),'Semicolon','Quote'],
+  [...Array.from('ZXCVBNM', k => 'Key'+k),'Comma','Period','Slash'],
+  ['Space']
+];
+const rowLabels = ['`1234567890-=','QWERTYUIOP[]\\',"ASDFGHJKL;'",'ZXCVBNM,./'];
+// Windows KLID 00000454, Microsoft KBDLAO.DLL and CLDR 43 ISO mapping.
+// C12 in CLDR occupies the ANSI Backslash position on US physical keyboards.
+const windowsRows = [
+  ['" ຢ ຟ ໂ ຖ ຸ ູ ຄ ຕ ຈ ຂ ຊ ໍ',"' 1 2 3 4 ໌ ຼ 5 6 7 8 9 ໍ່"],
+  ['ົ ໄ ຳ ພ ະ ິ ີ ຮ ນ ຍ ບ ລ /','ົ້ 0 * _ + ິ້ ີ້ ຣ ໜ ຽ - ຫຼ \\'],
+  ['ັ ຫ ກ ດ ເ ້ ່ າ ສ ວ ງ','ັ້ ; . , : ໊ ໋ ! ? % ='],
+  ['ຜ ປ ແ ອ ຶ ື ທ ມ ໃ ຝ','₭ ( ຯ x ຶ້ ື້ ໆ ໝ $ )']
+];
+// Independently captured with TIS/UCKeyTranslate from com.apple.keylayout.Lao.
+const macRows = [
+  ['" ຢ ຟ ໂ ຖ ຸ ູ ຄ ຕ ຈ ຂ ຊ ໍ',"' 1 2 3 4 ໌ ຼ 5 6 7 8 9 ໍ່"],
+  ['ົ ໄ ຳ ພ ະ ິ ີ ຮ ນ ຍ ບ ລ /','ົ້ 0 * _ + ິ້ ີ້ ຣ ໜ ຽ - ຫຼ \\'],
+  ['ັ ຫ ກ ດ ເ ້ ່ າ ສ ວ ງ','ັ້ ; . , : ໊ ໋ ! ? % ='],
+  ['ຜ ປ ແ ອ ຶ ື ທ ມ ໃ ຝ','₭ ( ຯ x ຶ້ ື້ ໆ ໝ $ )']
+];
+const macOption = {Minus:'–',KeyR:'®',BracketLeft:'“',BracketRight:'‘',Backslash:'«',KeyG:'©',Semicolon:'…',Space:'\u00a0'};
+function makeLayout(rows, option) {
+  return rowCodes.flatMap((codes, row) => {
+    const [base, up] = rows[row]?.map(s => s.split(' ')) || [[' '],['\u200b']];
+    return codes.map((code, i) => ({
+      code, row, label:rowLabels[row]?.[i] || 'Space', base:base[i], shift:up[i],
+      alt:row === 0 && i > 0 && i <= 10 ? '໑໒໓໔໕໖໗໘໙໐'[i-1] : option[code]
+    }));
+  });
+}
+const layouts = {windows:makeLayout(windowsRows,{}),mac:makeLayout(macRows,macOption)};
+const labels = {letters:'全部辅音',high:'高辅音',middle:'中辅音',low:'低辅音',compound:'高类复合辅音',vowel:'元音',tone:'声调',combo:'元音＋声调',other:'数字与符号'};
+const shortLabels = {high:'高',middle:'中',low:'低',compound:'高复',vowel:'元',tone:'调',combo:'元调',other:''};
+const toneMarks = '່້໊໋';
+const vowelParts = 'ເແໂໃໄະາຳັິີຶືຸູົໍຽ';
+const attached = /[ັິີຶືຸູົໍ່້໊໋໌ຼ]/u;
+const punctuation = new Map(Object.entries({'。':'.','？':'?','！':'!','，':',','：':':','；':';','（':'(','）':')','“':'"','”':'"','‘':"'",'’':"'",'—':'-','–':'-','…':'...'}));
+function canonical(raw) {
+  return Array.from(String(raw).normalize('NFC').replace(/\r\n|[\r\n\t\u00a0]/g,' '), ch => {
+    return ({'ໜ':'ຫນ','ໝ':'ຫມ','ຳ':'ໍາ'})[ch] || punctuation.get(ch) || ch;
+  }).join('').replace(/[ັິີຶືຸູົໍ][່້໊໋]|[່້໊໋][ັິີຶືຸູົໍ]/gu, pair =>
+    toneMarks.includes(pair[0]) ? pair[1]+pair[0] : pair);
+}
+function charClass(value, rules) {
+  if (!value || value === ' ' || value === '\u200b') return 'other';
+  if (rules.hoLeading?.[value] || rules.compoundInitials?.high?.includes(value)) return 'compound';
+  const group = Object.keys(rules.initialClasses).find(key => rules.initialClasses[key].includes(value));
+  if (group || value === 'ຣ') return group || 'low';
+  const chars = Array.from(value);
+  if (chars.length > 1 && chars.some(c => vowelParts.includes(c)) && chars.some(c => toneMarks.includes(c))) return 'combo';
+  if (value.length === 1 && toneMarks.includes(value)) return 'tone';
+  if (value.length === 1 && vowelParts.includes(value)) return 'vowel';
+  return 'other';
+}
+function stepsFor(layout) {
+  return layout.flatMap(key => ['base','shift','alt'].filter(layer => key[layer]).map(layer => ({
+    ...key, layer, value:key[layer], id:key.code+':'+layer
+  })));
+}
+function inputPath(target, steps) {
+  const paths = Array(target.length+1);
+  paths[target.length] = [];
+  const tokens = steps.map(step => [step,canonical(step.value)]);
+  const am=steps.find(step=>step.value==='ຳ');
+  const score=path=>path.length*3+path.filter(step=>step.layer!=='base').length;
+  for (let i=target.length-1;i>=0;i--) {
+    for (const [step, output] of tokens) {
+      const tail = paths[i+output.length];
+      if (!tail || !target.startsWith(output,i)) continue;
+      const candidate = [step,...tail];
+      if (!paths[i] || score(candidate)<score(paths[i])) paths[i]=candidate;
+    }
+    // A tone followed by the dedicated SARA AM key normalizes to the
+    // same sequence as separate nikhahit, tone and AA keystrokes.
+    if (am && target[i]==='ໍ' && target[i+1] && toneMarks.includes(target[i+1]) && target[i+2]==='າ' && paths[i+3]) {
+      const tone=steps.find(step=>step.value===target[i+1]);
+      if (tone) {
+        const candidate=[tone,am,...paths[i+3]];
+        if (!paths[i] || score(candidate)<score(paths[i])) paths[i]=candidate;
+      }
+    }
+  }
+  return paths[0] || null;
+}
+function inspectInput(text, target) {
+  const actual = canonical(text);
+  let index = 0;
+  while (index < actual.length && actual[index]===target[index]) index++;
+  if (index===actual.length) return {correct:actual===target,index,rest:target.slice(index)};
+  // Some IMEs emit a tone before the vowel. Only allow this while the same cluster
+  // is incomplete. A duplicated mark or a wrong letter always remains an error.
+  const suffix = actual.slice(index);
+  if (suffix.length===1 && toneMarks.includes(suffix) && attached.test(target[index]||'') && target[index+1]===suffix) {
+    return {correct:false,index,rest:target[index]+target.slice(index+2),reordered:true};
+  }
+  return {correct:false,index,rest:target.slice(index),wrong:true};
+}
+const display = value => value === ' ' ? '␣' : value === '\u200b' ? '零宽空格' : value === '\u00a0' ? '不换行空格' :
+  attached.test(value?.[0] || '') ? '◌'+value : value || '—';
+const rate = stat => stat?.tries ? Math.round(100*stat.correct/stat.tries) : null;
+const emptyStats = () => ({keys:{},groups:{},confusion:{},modes:{},kinds:{},wrong:{},hints:0});
+function count(map,id,correct) {
+  const row = map[id] ||= {tries:0,correct:0};
+  row.tries++;
+  if (correct) row.correct++;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {layouts,stepsFor,charClass,canonical,inputPath,inspectInput,count,rate,display};
+}
+if (typeof document==='undefined') return;
+
+const h=learningEsc;
+const root=document.createElement('dialog');
+root.id='laoTyping';
+root.setAttribute('aria-labelledby','laoTypingTitle');
+root.innerHTML='<header class="kt-header"><h2 id="laoTypingTitle">键盘学习与打字训练</h2><button type="button" data-kt-action="close" aria-label="关闭键盘训练">×</button></header>'+
+  '<div class="kt-bar"><div class="kt-tabs" aria-label="键盘学习页面">'+
+  '<button type="button" data-kt-tab="keys">认识键位</button><button type="button" data-kt-tab="train">打字训练</button><button type="button" data-kt-tab="heat">熟练度</button></div>'+
+  '<label class="kt-layout">键盘布局<select data-kt-layout><option value="windows">Windows / PC</option><option value="mac">macOS</option></select></label></div>'+
+  '<div class="kt-controls" data-kt-controls></div><div class="kt-question" data-kt-question hidden></div>'+
+  '<div class="kt-keyboard-frame" data-kt-frame><button type="button" class="kt-fit" data-kt-action="fit" aria-pressed="false">缩放为全键盘</button>'+
+  '<div class="kt-keyboard-shell" data-kt-shell><div class="kt-keyboard" data-kt-keyboard></div></div></div>'+
+  '<div class="kt-insight" data-kt-insight></div><p class="kt-status" data-kt-status role="status"></p>';
+document.body.append(root);
+const find=selector=>root.querySelector(selector);
+const controls=find('[data-kt-controls]'), question=find('[data-kt-question]'), board=find('[data-kt-keyboard]'), insight=find('[data-kt-insight]'), status=find('[data-kt-status]');
+const frame=find('[data-kt-frame]'), shell=find('[data-kt-shell]');
+let activeLayout='windows', tab='keys', layer='both', filters=new Set(), selected='KeyU', shiftHeld=false, altHeld=false, touchShift=false, touchAlt=false;
+let data=null, rules=null, scope=null, prompt=null, deck=[], typed='', inputEvent=null, composed=false, nextTimer=0, openRun=0, audioRun=0, reveal=false, ownedAudio=null;
+let settings={mode:'keys-consonant',consonant:'high',difficulty:'teach',source:'all',group:'',course:'',input:'virtual'};
+const modeLabels = {
+  'keys-consonant':'辅音键位','keys-class':'高、中、低辅音','keys-vowel':'元音键位','keys-tone':'声调符号',
+  'keys-shift':'Shift 组合键','vowel-compound':'复合元音','syllable':'音节拼写','word':'单词打字',
+  'sentence':'句子打字','chinese':'中文提示','dictation':'真人录音听写','weak':'错误键位复习'
+};
+const sourceLabels={all:'全部词库 · 随机',course:'指定教材与课次',category:'词汇分类',learned:'已学过',unmastered:'尚未掌握',favorite:'收藏词句',errors:'历史错词',scene:'指定课文或情景'};
+const keyStorage=()=>workspaceName('lao-keyboard-progress-v1');
+function load(key, fallback) {
+  try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}
+}
+function save(key, value) {
+  try {localStorage.setItem(key,JSON.stringify(value));} catch {status.textContent='本机储存不可用，训练记录无法保存。';}
+}
+let progress={};
+function stats() {return progress[activeLayout] ||= emptyStats();}
+function saveStats() {save(keyStorage(),progress);}
+function persistLayout() {save('lao-keyboard-layout', activeLayout);}
+function resetInput() {
+  typed='';inputEvent=null;composed=false;touchShift=false;touchAlt=false;
+}
+function stopAudio() {
+  audioRun++;
+  if (ownedAudio && ownedAudio===practiceAudio) stopPracticeAudio();
+  ownedAudio=null;
+}
+function clearSession() {
+  clearTimeout(nextTimer);
+  nextTimer=0;
+  prompt=null;
+  deck=[];
+  resetInput();
+}
+function keySteps() {return stepsFor(layouts[activeLayout]);}
+function stepLabel(step) {
+  return (step.layer==='shift'?'Shift + ':step.layer==='alt'?(activeLayout==='mac'?'Option + ':'AltGr + '):'')+step.label;
+}
+function pathsFor(text) {return inputPath(canonical(text),keySteps());}
+function variants(value) {
+  return [value,canonical(value),...Object.keys(rules.hoLeading || {}).filter(form=>canonical(form)===canonical(value))];
+}
+function asItem(id,text,meaning,kind,more={}) {
+  return {id,text:String(text||'').trim(),meaning:meaning||'',kind,...more};
+}
+function hasHuman(m, text) {
+  return m && (m.audioSources||[]).some(ref=>learningIsReference(ref) && !ref.needsReview &&
+    (ref.recordedText || ref.text ? canonical(ref.recordedText || ref.text)===canonical(text) : !m.audioNeedsReview));
+}
+async function loadData() {
+  const {snap,words}=await lnGetData();
+  const courses=learningCourses(snap);
+  const byId=new Map(snap.learningMaterials.filter(m=>!m.deleted).map(m=>[m.id,m]));
+  const placements=new Map();
+  const groups=new Map();
+  const phoneticUnits=new Map();
+  for (const m of byId.values()) {
+    if (!m.phoneticProfile || m.phoneticAnalysis?.original!==m.textLao || !Array.isArray(m.phoneticAnalysis.units)) continue;
+    phoneticUnits.set(m.textLao,m.phoneticAnalysis.units);
+  }
+  for (const place of snap.learningPlacements) {
+    if (place.deleted) continue;
+    if (!placements.has(place.materialId)) placements.set(place.materialId,new Set());
+    placements.get(place.materialId).add(place.lessonId);
+  }
+  for (const course of courses) {
+    if (!course.packageKey) continue;
+    for (const section of lessonV2Export(snap,course).sections) for (const block of section.blocks) {
+      const group=course.id+'|'+section.id+'|'+block.id;
+      for (const row of block.content?.items || []) {
+        const id=lessonV2Id(course.packageKey,'item',row.itemId);
+        if (!byId.has(id)) continue;
+        if (!placements.has(id)) placements.set(id,new Set());
+        placements.get(id).add(course.id);
+        if (['reading','sentence','dialogue'].includes(block.contentType)) {
+          const record=groups.get(group) || {label:[section.title,block.title].filter(Boolean).join(' · ')||'课文',course:course.id,ids:new Set()};
+          record.ids.add(id);
+          groups.set(group,record);
+        }
+      }
+    }
+  }
+  const linked=new Map();
+  for (const m of byId.values()) {
+    if (m.contentType!=='word') continue;
+    for (const key of m.linkedWordSyncIds||[]) {
+      if (!linked.has(key)) linked.set(key,[]);
+      linked.get(key).push(m);
+    }
+  }
+  const fav=new Set([...fvModel(snap,words).values()].filter(f=>f.active).map(f=>f.item.id));
+  const lastRatings=new Map(), pastErrors=new Set();
+  for (const event of rrOperations(snap)) if (event.type==='attempt') {
+    lastRatings.set(event.target,event.rating);
+    if (['red','yellow'].includes(event.rating)) pastErrors.add(event.target);
+  }
+  for (const event of reviewEvents(snap.learningMaterials)) {
+    if (!lastRatings.has(event.target) && event.rating) lastRatings.set(event.target,event.rating);
+    if (['red','yellow'].includes(event.rating) || event.checked&&event.correct===false) pastErrors.add(event.target);
+  }
+  const tagList=value=>(Array.isArray(value)?value:String(value||'').split(/[,，、]/u)).map(t=>String(t).trim()).filter(Boolean);
+  const makeWord=w=>{
+    const keys=syncKeys(w), id='word:'+w.syncId, refs=[...new Set(keys.flatMap(k=>linked.get(k)||[]))];
+    const related=[byId.get(id),...refs].filter(Boolean);
+    const rating=keys.map(key=>lastRatings.get('word:'+key)).find(Boolean)||w.learningState;
+    return asItem(id,w.word,w.meaning,'word',{
+      numericId:w.id, courses:new Set(related.flatMap(m=>[...(placements.get(m.id)||[])])),
+      tags:tagList(w.category||w.tags), favorite:fav.has(id)||related.some(m=>fav.has(m.id)), units:phoneticUnits.get(w.word),
+      learned:!!(rating||w.lastReviewed||w.reviews), mastered:['green','mastered','familiar'].includes(rating),
+      error:!!(w.needsExtraPractice||w.mistakes||keys.some(k=>pastErrors.has('word:'+k))),
+      human:related.some(m=>hasHuman(m,w.word)) || !!(w.hasAudio||w.audio||w.audioData||w.audioDataUrl)
+    });
+  };
+  const dictionary=words.filter(w=>w.syncId).map(makeWord);
+  const materialItems=[];
+  for (const m of byId.values()) {
+    if (!m.textLao || m.hidden || m.unitType==='group'||m.phoneticProfile||m.sharedAggregate) continue;
+    const sentence=m.unitType==='sentence'||m.contentType==='sentence'||m.contentType==='dialogue';
+    if (!sentence && !['word','reading_drill'].includes(m.contentType)) continue;
+    if (!sentence && m.contentType==='word' && (m.linkedWordSyncIds||[]).length) continue;
+    const rating=lastRatings.get('material:'+m.id)||m.practiceReview?.learningState;
+    materialItems.push(asItem(m.id,m.textLao,m.translationZh,sentence?'sentence':m.contentType==='word'?'word':'syllable',{
+      courses:placements.get(m.id)||new Set(), tags:tagList(m.tags), favorite:fav.has(m.id), human:hasHuman(m,m.textLao),
+      learned:!!rating, mastered:rating==='green', error:pastErrors.has('material:'+m.id), units:phoneticUnits.get(m.textLao)
+    }));
+  }
+  const items=[...dictionary,...materialItems].filter(item=>/\p{Script=Lao}/u.test(item.text));
+  const categories=[...new Set(items.flatMap(item=>item.tags))].sort((a,b)=>a.localeCompare(b,'zh'));
+  return {items,dictionary,courses,groups,categories};
+}
+async function humanClip(item) {
+  const {m,w,snap}=await sfRead(item.id);
+  const rows=[m,...snap.learningMaterials.filter(row=>row.id!==m.id && canonical(row.textLao||'')===canonical(item.text))];
+  const matches=[];
+  for (const row of rows) for (const ref of row.audioSources||[]) {
+    if (!learningIsReference(ref)||ref.needsReview) continue;
+    const recorded=ref.recordedText||ref.text;
+    if (recorded ? canonical(recorded)!==canonical(item.text) : row.audioNeedsReview||canonical(row.textLao||'')!==canonical(item.text)) continue;
+    const blob=snap.learningAudio.find(asset=>asset.id===ref.assetId&&!asset.deleted)?.blob;
+    if (blob?.size) matches.push({blob,start:ref.start||0,end:ref.end??null,manual:ref.source==='user'});
+  }
+  const clip=matches.filter(c=>c.manual).at(-1)||matches.at(-1);
+  if (clip) return clip;
+  if (w && canonical(w.word)===canonical(item.text) && !w.audioNeedsReview) {
+    const blob=audioBlobFor(w);
+    if (blob?.size) return {blob,start:0,end:null};
+  }
+  return null;
+}
+async function playHuman(item) {
+  const run=++audioRun;
+  try {
+    const clip=await humanClip(item);
+    if (!root.open || run!==audioRun) return;
+    if (!clip) throw Error('这条词句没有可用的本机真人录音。');
+    const playing=learningPlayBlob(clip.blob,clip.start,clip.end);
+    ownedAudio=practiceAudio;
+    await playing;
+  } catch (error) {
+    if (root.open && run===audioRun) status.textContent=error.message;
+  }
+}
+function options(items, value) {
+  return items.map(([id,label])=>'<option value="'+h(id)+'"'+(id===value?' selected':'')+'>'+h(label)+'</option>').join('');
+}
+function select(label, key, values) {
+  return '<label>'+label+'<select data-kt-setting="'+key+'">'+options(values, settings[key])+'</select></label>';
+}
+function action(id, text, extra='') {
+  return '<button type="button" data-kt-action="'+id+'" '+extra+'>'+text+'</button>';
+}
+function scopedItems() {
+  if (!data) return [];
+  const {source,course,group}=settings;
+  return data.items.filter(item=>{
+    if (source==='course') return item.courses.has(course);
+    if (source==='category') return item.tags.includes(group);
+    if (source==='scene') return data.groups.get(group)?.ids.has(item.id);
+    if (source==='favorite') return item.favorite;
+    if (source==='learned') return item.learned;
+    if (source==='unmastered') return !item.mastered;
+    if (source==='errors') return item.error || stats().wrong[item.id];
+    return true;
+  });
+}
+const isLetter=category=>['high','middle','low','compound'].includes(category);
+const matchesCategory=(filter,category)=>filter===category || filter==='letters'&&isLetter(category) || filter==='high'&&category==='compound' ||
+  (filter==='vowel'||filter==='tone')&&category==='combo';
+function weakSteps() {
+  const record=stats().keys;
+  return keySteps().filter(step=>{
+    const key=record[step.id];
+    return key && key.tries>key.correct;
+  })
+    .sort((a,b)=>rate(record[a.id])-rate(record[b.id])||record[b.id].tries-record[a.id].tries);
+}
+function keyboardDrills(mode) {
+  if (mode==='weak') return weakSteps().slice(0,16);
+  return keySteps().filter(step=>{
+    const category=charClass(step.value,rules);
+    if (mode==='keys-consonant') return isLetter(category);
+    if (mode==='keys-class') return matchesCategory(settings.consonant,category);
+    if (mode==='keys-shift') return step.layer==='shift' && (category==='combo'||category==='compound'||category==='tone');
+    return category===(mode==='keys-tone'?'tone':'vowel');
+  });
+}
+const shuffle = items => {
+  const list=[...items];
+  for (let i=list.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [list[i],list[j]]=[list[j],list[i]];
+  }
+  return list;
+};
+function trainingPool() {
+  const {mode}=settings, steps=keySteps();
+  if (mode.startsWith('keys-')||mode==='weak') {
+    const keys=keyboardDrills(mode);
+    return (mode==='weak'?keys:shuffle(keys)).map(step=>asItem('',step.value,labels[charClass(step.value,rules)],'key',{preferred:step}));
+  }
+  if (scope) return [scope];
+  if (mode==='vowel-compound') {
+    return shuffle((rules.vowels||[]).filter(v=>v.base.includes('◌')&&v.base.replaceAll('◌','').length>1)
+      .map(v=>asItem('',v.base.replaceAll('◌','ກ'),v.length==='short'?'短元音':'长元音','syllable')))
+      .filter(item=>inputPath(canonical(item.text),steps));
+  }
+  const items=scopedItems();
+  if (mode==='syllable') {
+    const syllables=new Map();
+    for (const item of items) {
+      if (item.kind==='syllable'&&!/\s/u.test(item.text)) syllables.set(item.text,item);
+      for (const unit of item.units||[]) if (unit.kind==='syllable'&&unit.text) {
+        if (!syllables.has(unit.text)) syllables.set(unit.text,asItem('',unit.text,'','syllable'));
+      }
+    }
+    if (syllables.size===0 && settings.source==='all') {
+      for (const vowel of rules.vowels||[]) if (vowel.base.includes('◌')) {
+        const text=vowel.base.replaceAll('◌','ກ');
+        syllables.set(text,asItem('',text,'','syllable'));
+      }
+    }
+    return shuffle(syllables.values()).filter(item=>inputPath(canonical(item.text),steps));
+  }
+  const candidates=shuffle(items.filter(item=>mode==='word'?item.kind==='word':mode==='sentence'?item.kind==='sentence':
+    mode==='chinese'?item.meaning&&item.kind!=='syllable':item.human));
+  const unique=new Set();
+  const result=[];
+  for (const item of candidates) {
+    const key=canonical(item.text);
+    if (unique.has(key)||!inputPath(key,steps)) continue;
+    unique.add(key);
+    result.push(item);
+    if (result.length>=40) break;
+  }
+  return result;
+}
+function start() {
+  clearSession();
+  stopAudio();
+  deck=trainingPool();
+  if (!deck.length) {
+    status.textContent=settings.mode==='weak'?'目前还没有错键记录。':'所选范围没有适合这项练习的资料。';
+    drawQuestion();
+    drawBoard();
+    return;
+  }
+  advance();
+}
+function advance() {
+  resetInput();
+  reveal=false;
+  const item=deck.shift();
+  if (!item) {
+    prompt=null;
+    status.textContent='本轮练习完成。';
+  } else {
+    prompt={item,target:canonical(item.text),mode:settings.mode,first:0,errors:0,finished:false};
+    status.textContent='';
+  }
+  drawQuestion();
+  drawBoard();
+  if (!window.matchMedia('(pointer:coarse)').matches) find('[data-kt-input]')?.focus({preventScroll:true});
+}
+function nextStep() {
+  if (!prompt||prompt.finished) return null;
+  const hit=inspectInput(typed,prompt.target);
+  const preferred=prompt.item.preferred;
+  if (!typed && preferred) return preferred;
+  return inputPath(hit.rest,keySteps())?.[0];
+}
+function moveInput(value, physicalStep, change, flags={}) {
+  if (!prompt||prompt.finished) return;
+  const before=typed, old=inspectInput(before,prompt.target), expected=nextStep();
+  typed=value;
+  if (before===value) return;
+  if (!prompt.first) prompt.first=performance.now();
+  const result=inspectInput(typed,prompt.target);
+  const removal=flags.removal||typed.length<before.length&&!change;
+  const appended = typed.startsWith(before)&&!old.wrong;
+  const recordedStep = physicalStep || (appended&&change&&keySteps().find(step=>canonical(step.value)===canonical(change)));
+  if (!removal) {
+    const correct=!result.wrong;
+    if (!correct) {
+      prompt.errors++;
+      if (prompt.item.id) {
+        const wrong=stats().wrong;
+        if (!wrong[prompt.item.id] && Object.keys(wrong).length>=1000) delete wrong[Object.keys(wrong)[0]];
+        wrong[prompt.item.id]=(wrong[prompt.item.id]||0)+1;
+      }
+    }
+    const measured=correct?recordedStep:expected;
+    if (measured) {
+      count(stats().keys,measured.id,correct);
+      count(stats().groups,charClass(measured.value,rules),correct);
+    }
+    if (!correct&&expected&&recordedStep&&expected.id!==recordedStep.id) {
+      count(stats().confusion,expected.id+'|'+recordedStep.id,false);
+    }
+    if (physicalStep&&change&&canonical(physicalStep.value)!==canonical(change)) {
+      status.textContent='系统输入与所选键盘不同。请检查当前输入法或切换布局。';
+    } else if (result.wrong) {
+      status.textContent='第 '+(result.index+1)+' 个字符处有误，请删除或修改。';
+    } else if (result.reordered) {
+      status.textContent='已输入声调，请继续补上同一音节的元音。';
+    } else status.textContent='';
+    reveal=false;
+    saveStats();
+  } else status.textContent='';
+  if (result.correct) {
+    prompt.finished=true;
+    const ms=Math.max(performance.now()-prompt.first,500);
+    const mode=stats().modes[prompt.mode] ||= {tries:0,correct:0,chars:0,ms:0};
+    mode.tries++;
+    if (!prompt.errors) mode.correct++;
+    count(stats().kinds ||= {},prompt.item.kind,!prompt.errors);
+    mode.chars+=Array.from(prompt.item.text).filter(c=>c!=='\u200b').length;
+    mode.ms+=ms;
+    saveStats();
+    status.textContent='正确！';
+    const input=find('[data-kt-input]');
+    if (input) input.readOnly=true;
+    nextTimer=setTimeout(()=>{nextTimer=0;if(root.open&&tab==='train')advance();},650);
+  }
+  updateHint();
+  updateHighlights();
+}
+function insertStep(step) {
+  const input=find('[data-kt-input]');
+  if (!input||!prompt||prompt.finished||!step?.value) return;
+  const start=input.selectionStart,end=input.selectionEnd;
+  input.setRangeText(step.value,start,end,'end');
+  moveInput(input.value,step,step.value);
+  if (!window.matchMedia('(pointer:coarse)').matches) input.focus({preventScroll:true});
+}
+function updateHint() {
+  const line=find('[data-kt-hint]');
+  if (!line||!prompt) return;
+  const {difficulty}=settings;
+  const show=difficulty==='teach'||difficulty==='practice'&&reveal;
+  const next=nextStep();
+  const path=show&&!prompt.finished&&prompt.mode!=='dictation'?pathsFor(prompt.item.text):null;
+  line.innerHTML=path?'<ol aria-label="输入顺序">'+path.map(s=>'<li><span lang="lo">'+h(display(s.value))+'</span><kbd>'+h(stepLabel(s))+'</kbd></li>').join('')+'</ol>':'';
+  if (show&&next) line.insertAdjacentHTML('afterbegin','<p class="kt-next">下一步 <kbd>'+h(stepLabel(next))+'</kbd> <span lang="lo">'+h(display(next.value))+'</span></p>');
+}
+function drawQuestion() {
+  question.hidden=tab!=='train'||!prompt;
+  if (question.hidden) {question.replaceChildren();return;}
+  const {item,mode}=prompt;
+  const hideTarget=mode==='chinese'||mode==='dictation';
+  question.innerHTML='<div class="kt-prompt">'+(!hideTarget?'<strong lang="lo">'+h(display(item.text))+'</strong>':'')+
+    (mode==='dictation'?action('listen','▶ 真人录音'):'<span>'+h(item.meaning)+'</span>')+'</div>'+
+    '<label class="kt-answer-label">输入老挝语<textarea lang="lo" rows="1" data-kt-input autocomplete="off" autocapitalize="off" spellcheck="false" '+(prompt.finished?'readonly':'')+'></textarea></label>'+
+    '<div class="kt-question-actions">'+(settings.difficulty==='practice'?action('hint','查看提示'):'')+action('restart','重练这题')+action('skip','跳过')+'</div>'+
+    '<div class="kt-hint" data-kt-hint></div>';
+  const input=find('[data-kt-input]');
+  input.value=typed;
+  input.addEventListener('compositionstart',()=>{composed=true;inputEvent=null;});
+  input.addEventListener('compositionend',()=>{
+    composed=false;
+    moveInput(input.value,null,null);
+  });
+  input.addEventListener('input',event=>{
+    if (composed||event.isComposing) return;
+    const native=inputEvent;inputEvent=null;
+    moveInput(input.value,native,event.data,{removal:event.inputType?.startsWith('delete')});
+  });
+  updateHint();
+}
+function drawControls() {
+  if (tab==='keys') {
+    controls.innerHTML='<div class="kt-segments" aria-label="键盘层">'+[['both','完整'],['base','普通'],['shift','Shift']].map(([id,label])=>
+      action('layer-'+id,label,'aria-pressed="'+(layer===id)+'"')).join('')+'</div>'+
+      '<div class="kt-filters" aria-label="高亮类别">'+Object.entries(labels).map(([id,label])=>
+        '<button type="button" data-kt-filter="'+id+'" data-cat="'+id+'" aria-pressed="'+filters.has(id)+'">'+label+'</button>').join('')+'</div>';
+    return;
+  }
+  if (tab==='heat') {
+    controls.innerHTML='<div class="kt-segments" aria-label="统计层">'+[['base','普通'],['shift','Shift'],['alt',activeLayout==='mac'?'Option':'AltGr']].map(([id,label])=>
+      action('layer-'+id,label,'aria-pressed="'+(layer===id)+'"')).join('')+'</div><span class="kt-legend">正确率 <i data-heat="0"></i><i data-heat="1"></i><i data-heat="2"></i><i data-heat="3"></i></span>'+
+      action('weak','练习错键',weakSteps().length?'':'disabled');
+    return;
+  }
+  const useSource=!scope&&!settings.mode.startsWith('keys-')&&!['weak','vowel-compound'].includes(settings.mode);
+  let sourceExtras='';
+  if (useSource&&data) {
+    if (['course','scene'].includes(settings.source)) sourceExtras+=select('教材与课次','course',[['','请选择'],...data.courses.map(c=>[c.id,scCourseLabel(c)])]);
+    if (settings.source==='scene') sourceExtras+=select('课文或情景','group',[['','请选择'],...[...data.groups].filter(([,g])=>g.course===settings.course).map(([id,g])=>[id,g.label])]);
+    if (settings.source==='category') sourceExtras+=select('分类','group',[['','请选择'],...data.categories.map(cat=>[cat,cat])]);
+  }
+  const modeOptions=scope?Object.entries(modeLabels).filter(([id])=>
+    id===scope.kind||id==='chinese'&&scope.meaning||id==='dictation'&&scope.human):Object.entries(modeLabels);
+  controls.innerHTML=select('训练项目','mode',modeOptions)+
+    (settings.mode==='keys-class'?select('辅音类别','consonant',[['high','高辅音'],['middle','中辅音'],['low','低辅音']]):'')+
+    (useSource?select('练习范围','source',Object.entries(sourceLabels))+sourceExtras:'')+
+    select('提示','difficulty',[['teach','教学'],['practice','练习'],['test','测试']])+
+    select('实体键盘输入','input',[['virtual','按所选布局映射'],['native','使用系统输入法']])+
+    action('start','开始练习','class="primary" '+((useSource||scope)&&!data?'disabled':''));
+}
+function keyGeometry() {
+  const byCode=new Map(layouts[activeLayout].map(k=>[k.code,k]));
+  const modifier=(code,label,width)=>({code,label,width,modifier:true});
+  const character=(code,width=1)=>({...byCode.get(code),width});
+  const characters=(row)=>rowCodes[row].map(code=>character(code));
+  const isMac=activeLayout==='mac';
+  return [
+    [...characters(0),modifier('Backspace',isMac?'Delete':'Backspace',2)],
+    [modifier('Tab','Tab',1.5),...characters(1).slice(0,-1),character('Backslash',1.5)],
+    [modifier('CapsLock','Caps Lock',1.75),...characters(2),modifier('Enter',isMac?'Return':'Enter',2.25)],
+    [modifier('ShiftLeft','Shift',2.25),...characters(3),modifier('ShiftRight','Shift',2.75)],
+    isMac?[modifier('Fn','fn',1.2),modifier('ControlLeft','Control',1.2),modifier('AltLeft','Option',1.3),modifier('MetaLeft','⌘',1.45),character('Space',5.1),modifier('MetaRight','⌘',1.45),modifier('AltRight','Option',1.3),modifier('Arrows','◀ ▲ ▼ ▶',2)]:
+      [modifier('ControlLeft','Ctrl',1.25),modifier('MetaLeft','Win',1.25),modifier('AltLeft','Alt',1.25),character('Space',6.25),modifier('AltRight','AltGr',1.25),modifier('MetaRight','Win',1.25),modifier('ContextMenu','Menu',1.25),modifier('ControlRight','Ctrl',1.25)]
+  ];
+}
+function keyLayer() {
+  if (tab==='heat') return layer==='both'?'base':layer;
+  if (altHeld||touchAlt) return 'alt';
+  if (shiftHeld||touchShift) return 'shift';
+  return tab==='train'?'both':layer;
+}
+function drawBoard() {
+  const show=keyLayer(), stat=stats();
+  board.dataset.mode=tab==='heat'?'heat':'category';
+  board.dataset.layer=show;
+  board.innerHTML='<svg viewBox="0 0 930 374" aria-label="'+(activeLayout==='mac'?'macOS':'Windows')+' 老挝语键盘">'+
+    keyGeometry().map((row,y)=>{
+      let offset=0;
+      return row.map(key=>{
+        const x=offset;offset+=key.width;
+        const w=key.width*62-5, values=show==='both'?['base','shift']:[show];
+        const classes=values.map(l=>charClass(key[l],rules));
+        const dim=tab==='keys'&&filters.size>0&&!classes.some(cat=>[...filters].some(filter=>matchesCategory(filter,cat)));
+        const quality=rate(stat.keys[key.code+':'+show]);
+        const heat=quality===null?'none':String(quality>=90?3:quality>=70?2:quality>=45?1:0);
+        const label=key.label+(key.modifier?'':values.map(l=>' '+display(key[l])+' '+labels[charClass(key[l],rules)]).join(''));
+        const focusable=tab==='keys'||!key.modifier||tab==='train'&&
+          (key.code.startsWith('Shift')||key.code.startsWith('Alt')||key.code==='Backspace');
+        const texts=key.modifier?'' : values.map((l,i)=>{
+          const value=key[l], cat=classes[i], y=show==='both'?40+i*24:53;
+          return '<g data-cat="'+cat+'" class="kt-glyph-row"><rect x="5" y="'+(y-20)+'" width="'+(w-10)+'" height="23" rx="5"/>'+
+            '<text class="kt-glyph" lang="lo" x="'+(w/2-4)+'" y="'+y+'" text-anchor="middle">'+h(value==='\u200b'?'ZWSP':display(value))+'</text>'+
+            '<text class="kt-mark" x="'+(w-8)+'" y="'+(y-3)+'" text-anchor="end">'+(shortLabels[cat]||'')+'</text></g>';
+        }).join('');
+        return '<g class="kt-key'+(dim?' kt-dim':'')+'" data-code="'+key.code+'" data-heat="'+heat+'" transform="translate('+(x*62+2)+' '+(y*74+2)+')" '+
+          (focusable?'tabindex="0" role="button" aria-label="'+h(label)+'"':'aria-hidden="true"')+'>'+
+          '<rect class="kt-cap" x="0" y="0" width="'+w+'" height="69" rx="8"/><text class="kt-key-label" x="8" y="'+(key.modifier?39:15)+'">'+h(key.label)+'</text>'+texts+'</g>';
+      }).join('');
+    }).join('')+'</svg>';
+  updateHighlights();
+}
+function updateHighlights() {
+  const visibleHint=tab==='train'&&(settings.difficulty==='teach'||settings.difficulty==='practice'&&reveal);
+  const step=visibleHint?nextStep():null;
+  for (const node of board.querySelectorAll('[data-code]')) {
+    const {code}=node.dataset;
+    const modifier=code==='ShiftLeft'||code==='ShiftRight';
+    const alt=code===(activeLayout==='mac'?'AltLeft':'AltRight');
+    const highlighted=step&&(step.code===code || step.layer==='shift'&&modifier || step.layer==='alt'&&alt);
+    node.classList.toggle('kt-next-key',!!highlighted);
+    node.classList.toggle('kt-held',modifier&&(shiftHeld||touchShift)||alt&&(altHeld||touchAlt));
+    node.classList.toggle('kt-selected',tab!=='train'&&code===selected);
+  }
+  if (step && shell.scrollWidth>shell.clientWidth) {
+    const target=board.querySelector('[data-code="'+step.code+'"]');
+    if (target) {
+      const full=shell.getBoundingClientRect(), key=target.getBoundingClientRect();
+      if (key.left<full.left||key.right>full.right) shell.scrollLeft+=key.left-full.left-(full.width-key.width)/2;
+    }
+  }
+}
+function vowelInfo(value) {
+  const values=Array.from(value).filter(c=>vowelParts.includes(c));
+  if (!values.length) return '';
+  return values.map(c=>{
+    const lengths=new Set(rules.vowels.filter(v=>v.base.replaceAll('◌','')===c).map(v=>v.length==='short'?'短元音':'长元音'));
+    const position='ເແໂໃໄ'.includes(c)?'前置':'ຸູ'.includes(c)?'下置':'ັິີຶືົໍ'.includes(c)?'上置':'后置';
+    return display(c)+' '+position+' · '+([...lengths].join('／')||'长短随完整元音形式');
+  }).join('；');
+}
+function layerDetail(step) {
+  const category=charClass(step.value,rules);
+  const note=step.value? vowelInfo(step.value) || (category==='compound'?'前置 ຫ，按教材高辅音规则归类。':''):'';
+  const composition=Array.from(step.value||'').length>1&&category==='combo'?Array.from(step.value,display).join(' + '):'';
+  return '<div class="kt-detail-cell"><small>'+h(step.layer==='base'?'普通':step.layer==='shift'?'Shift':activeLayout==='mac'?'Option':'AltGr')+'</small>'+
+    '<strong lang="lo">'+h(display(step.value))+'</strong><div>'+h(labels[category])+' <kbd>'+h(stepLabel(step))+'</kbd></div>'+
+    (note?'<p>'+h(note)+'</p>':'')+(composition?'<p lang="lo">'+h(composition)+'</p>':'')+'</div>';
+}
+function showKeysDetail() {
+  const key=layouts[activeLayout].find(k=>k.code===selected);
+  if (!key) {
+    const control=keyGeometry().flat().find(k=>k.code===selected);
+    if (!control) {insight.replaceChildren();return;}
+    const notes={Backspace:'删除光标前的字符。',Tab:'在输入框和按钮之间移动焦点。',CapsLock:'切换大写锁定。老挝文字没有大小写。',Enter:'换行或确认当前操作。',Fn:'用于设备功能键，具体作用由系统设置决定。',Arrows:'移动光标。',ContextMenu:'打开当前项目的操作菜单。'};
+    const note=control.code.startsWith('Shift')?'按住它，再按字符键，即可输入 Shift 层。':
+      control.code.startsWith('Alt')?(activeLayout==='mac'?'按住 Option，可输入老挝数字等符号。':
+        control.code==='AltRight'?'按住 AltGr，可输入老挝数字。':'与其他按键配合，操作由系统决定。'):
+        notes[control.code]||'与其他按键配合，操作由系统决定。';
+    insight.innerHTML='<h3><kbd>'+h(control.label)+'</kbd></h3><p>'+h(note)+'</p>';
+    return;
+  }
+  const values=[key.base,key.shift].filter(value=>value&&charClass(value,rules)!=='other');
+  const samples=(data?.dictionary||[]).filter(item=>values.some(value=>{
+    const chars=variants(value);
+    return chars.some(variant=>item.text.includes(variant));
+  })).sort((a,b)=>Number(b.human)-Number(a.human)||a.text.length-b.text.length).slice(0,4);
+  insight.innerHTML='<div class="kt-insight-title"><h3><kbd>'+h(key.label)+'</kbd></h3></div>'+
+    '<div class="kt-detail-grid">'+['base','shift',...(key.alt?['alt']:[])].map(l=>layerDetail({...key,layer:l,value:key[l]})).join('')+'</div>'+
+    (samples.length?'<div class="kt-examples">'+samples.map((item,i)=>{
+      const path=pathsFor(item.text);
+      return '<article><strong lang="lo">'+h(item.text)+'</strong> <span>'+h(item.meaning)+'</span>'+
+        (path?'<div class="kt-example-path">'+h(path.map(stepLabel).join(' → '))+'</div>':'')+
+        (item.human?action('example-'+i,'▶ 真人发音'):'')+'</article>';
+    }).join('')+'</div>':'')+
+    '<details class="kt-verify"><summary>核对本机输入法</summary><p>切换到系统自带的老挝语输入法，再按一个实体键。这里会显示实际输出和该键的预期结果。</p>'+
+      '<input data-kt-verify lang="lo" aria-label="核对本机老挝语键位" autocomplete="off" autocapitalize="off" spellcheck="false"><output data-kt-verification aria-live="polite"></output></details>';
+  insight.ktSamples=samples;
+  const input=find('[data-kt-verify]'), output=find('[data-kt-verification]');
+  let keypress=null;
+  input.onkeydown=event=>{
+    const real=layouts[activeLayout].find(k=>k.code===event.code);
+    if (!real) return;
+    const l=event.getModifierState('AltGraph')||event.altKey?'alt':event.shiftKey?'shift':'base';
+    keypress={...real,layer:l,value:real[l]};
+    input.value='';
+    output.textContent=stepLabel(keypress)+' · 等待输入法输出';
+  };
+  input.oninput=()=>{
+    if (!keypress) return;
+    const actual=input.value;
+    output.textContent=stepLabel(keypress)+' · 实际 '+display(actual)+' · 预期 '+display(keypress.value)+
+      (actual===keypress.value?' · 一致':' · 输出不同');
+  };
+}
+function showHeatDetail() {
+  const l=layer==='both'?'base':layer, stat=stats();
+  const key=layouts[activeLayout].find(k=>k.code===selected);
+  const id=selected+':'+l, hit=stat.keys[id];
+  const rows=Object.entries(stat.confusion).filter(([pair])=>pair.startsWith(id+'|')).sort((a,b)=>b[1].tries-a[1].tries).slice(0,4);
+  const steps=keySteps();
+  const rowLabel=(name,item)=>name+' '+(item?.tries?rate(item)+'%（'+item.correct+'/'+item.tries+'）':'—');
+  const totals=Object.values(stat.modes).reduce((out,item)=>({chars:out.chars+item.chars,ms:out.ms+item.ms}),{chars:0,ms:0});
+  const shiftStats=steps.filter(s=>s.layer==='shift').reduce((out,s)=>({
+    tries:out.tries+(stat.keys[s.id]?.tries||0),correct:out.correct+(stat.keys[s.id]?.correct||0)
+  }),{tries:0,correct:0});
+  insight.innerHTML='<h3>'+h(key?stepLabel({...key,layer:l}):'键位记录')+'</h3>'+
+    '<p>'+h(hit?.tries?'练习 '+hit.tries+' 次 · 正确率 '+rate(hit)+'%':'还没有在这一层练习这个键。')+'</p>'+
+    (rows.length?'<p>常按成 '+h(rows.map(([pair,data])=>{
+      const wrong=steps.find(s=>s.id===pair.split('|')[1]);
+      return (wrong?stepLabel(wrong):pair.split('|')[1])+'（'+data.tries+' 次）';
+    }).join('、'))+'</p>':'')+
+    '<div class="kt-stats">'+['high','compound','middle','low','vowel','tone','combo'].map(k=>'<span>'+h(rowLabel(labels[k],stat.groups[k]))+'</span>').join('')+
+    '<span>'+h(rowLabel('Shift',shiftStats))+'</span>'+
+    '<span>'+h(rowLabel('单词首遍正确',stat.kinds?.word))+'</span>'+
+    '<span>'+h(rowLabel('句子首遍正确',stat.kinds?.sentence))+'</span>'+
+    '<span>平均速度 '+(totals.ms?Math.round(totals.chars*60000/totals.ms)+' 字符/分钟':'—')+'</span><span>主动查看提示 '+stat.hints+' 次</span></div>';
+}
+function drawInsight() {
+  if (tab==='keys') showKeysDetail();
+  else if (tab==='heat') showHeatDetail();
+  else insight.replaceChildren();
+}
+function draw() {
+  for (const button of root.querySelectorAll('[data-kt-tab]')) button.setAttribute('aria-pressed',String(button.dataset.ktTab===tab));
+  find('[data-kt-layout]').value=activeLayout;
+  frame.hidden=tab==='train'&&settings.difficulty==='test';
+  drawControls();
+  drawQuestion();
+  drawBoard();
+  drawInsight();
+}
+function setTab(value) {
+  stopAudio();
+  clearSession();
+  tab=value;
+  layer=tab==='heat'?'base':'both';
+  status.textContent='';
+  draw();
+}
+function keyClick(code) {
+  const key=layouts[activeLayout].find(k=>k.code===code);
+  if (tab!=='train') {
+    if (tab==='heat'&&!key) return;
+    selected=code;
+    updateHighlights();
+    drawInsight();
+    return;
+  }
+  if (!prompt) return;
+  if (code.startsWith('Shift')) {touchShift=!touchShift;drawBoard();return;}
+  if (code.startsWith('Alt')) {touchAlt=!touchAlt;drawBoard();return;}
+  if (code==='Backspace') {
+    const input=find('[data-kt-input]');
+    if (!input||prompt.finished) return;
+    const end=input.selectionEnd;
+    input.setRangeText('',input.selectionStart===end?Math.max(0,end-1):input.selectionStart,end,'end');
+    moveInput(input.value,null,null,{removal:true});
+    input.focus({preventScroll:true});
+    return;
+  }
+  if (key) {
+    const active=keyLayer();
+    const current=active==='both'?'base':active;
+    insertStep({...key,layer:current,value:key[current],id:key.code+':'+current});
+    if (touchShift||touchAlt) {touchShift=false;touchAlt=false;drawBoard();}
+  }
+}
+root.addEventListener('click',event=>{
+  const button=event.target.closest('[data-kt-action],[data-kt-tab],[data-kt-filter],[data-code]');
+  if (!button) return;
+  const {ktAction,ktTab,ktFilter,code}=button.dataset;
+  if (ktTab) return setTab(ktTab);
+  if (ktFilter) {
+    if (filters.has(ktFilter)) filters.delete(ktFilter);else filters.add(ktFilter);
+    button.setAttribute('aria-pressed',String(filters.has(ktFilter)));
+    drawBoard();
+    return;
+  }
+  if (code) return keyClick(code);
+  if (ktAction==='close') return root.close();
+  if (ktAction==='fit') {
+    const fit=frame.classList.toggle('kt-fit-all');
+    button.textContent=fit?'放大键帽':'缩放为全键盘';
+    button.setAttribute('aria-pressed',String(fit));
+    updateHighlights();
+    return;
+  }
+  if (ktAction.startsWith('layer-')) {
+    layer=ktAction.slice(6);
+    drawControls();drawBoard();drawInsight();
+    return;
+  }
+  if (ktAction==='start') return start();
+  if (ktAction==='hint'&&prompt&&!prompt.finished&&!reveal) {
+    stats().hints++;saveStats();reveal=true;updateHint();updateHighlights();return;
+  }
+  if (ktAction==='listen'&&prompt) return void playHuman(prompt.item);
+  if (ktAction.startsWith('example-')) return void playHuman(insight.ktSamples[Number(ktAction.slice(8))]);
+  if (ktAction==='weak') {
+    scope=null;settings.mode='weak';setTab('train');start();return;
+  }
+  if (!prompt) return;
+  if (ktAction==='restart') {deck.unshift(prompt.item);clearTimeout(nextTimer);stopAudio();advance();}
+  if (ktAction==='skip') {clearTimeout(nextTimer);stopAudio();advance();}
+});
+root.addEventListener('change',event=>{
+  const value=event.target.value;
+  if (event.target.matches('[data-kt-layout]')) {
+    activeLayout=value;
+    persistLayout();
+  } else {
+    const key=event.target.dataset.ktSetting;
+    if (!key) return;
+    settings[key]=value;
+    if (['source','course'].includes(key)) settings.group='';
+    if (key==='difficulty'||key==='input') {
+      frame.hidden=settings.difficulty==='test';
+      reveal=false;updateHint();updateHighlights();return;
+    }
+  }
+  clearSession();stopAudio();status.textContent='';draw();
+});
+function trackModifiers(event) {
+  if (!root.open || tab==='heat') return;
+  const shift=event.shiftKey, alt=event.getModifierState('AltGraph')||activeLayout==='mac'&&event.altKey||
+    activeLayout==='windows'&&event.altKey&&event.ctrlKey;
+  if (shift!==shiftHeld||alt!==altHeld) {
+    shiftHeld=shift;altHeld=alt;drawBoard();
+  }
+}
+document.addEventListener('keyup',trackModifiers,true);
+document.addEventListener('keydown',event=>{
+  if (!root.open) return;
+  trackModifiers(event);
+  const node=event.target.closest?.('[data-code]');
+  if (node&&['Enter',' '].includes(event.key)) {
+    event.preventDefault();keyClick(node.dataset.code);return;
+  }
+  if (tab!=='train'||!prompt||prompt.finished||!event.target.matches?.('[data-kt-input]')||event.isComposing||composed||event.metaKey) return;
+  if ((event.ctrlKey||event.altKey)&&!altHeld) return;
+  const key=layouts[activeLayout].find(k=>k.code===event.code);
+  if (!key) {inputEvent=null;return;}
+  const active=altHeld?'alt':event.shiftKey?'shift':'base';
+  const step={...key,layer:active,value:key[active],id:key.code+':'+active};
+  if (settings.input==='native' || /\p{Script=Lao}/u.test(event.key) || Array.from(event.key).length>1) {
+    inputEvent=step;
+    return;
+  }
+  if (!step.value) return;
+  event.preventDefault();
+  insertStep(step);
+},true);
+window.addEventListener('blur',()=>{
+  if (root.open&&(shiftHeld||altHeld)) {shiftHeld=false;altHeld=false;drawBoard();}
+});
+root.addEventListener('close',()=>{
+  openRun++;clearSession();stopAudio();scope=null;data=null;shiftHeld=false;altHeld=false;
+});
+async function open(itemId) {
+  if (root.open) return;
+  const run=++openRun;
+  const preference=load('lao-keyboard-layout',null);
+  activeLayout=Object.hasOwn(layouts,preference)?preference:
+    /Mac/i.test(navigator.userAgentData?.platform||navigator.platform||'')?'mac':'windows';
+  rules=paRules();
+  progress=load(keyStorage(),{});
+  data=null;scope=null;
+  clearSession();
+  tab=itemId?'train':'keys';layer='both';
+  if (itemId) settings.mode='word';
+  draw();
+  status.textContent='正在读取学习资料…';
+  root.showModal();
+  try {
+    const loaded=await loadData();
+    if (!root.open||run!==openRun) return;
+    data=loaded;
+    if (itemId) {
+      scope=data.items.find(item=>item.id===itemId);
+      if (!scope) {
+        const {m,w}=await learningResolve(itemId);
+        if (!root.open||run!==openRun) return;
+        scope=asItem(itemId,w?.word||m.textLao,w?.meaning||m.translationZh,w||m.contentType==='word'?'word':'sentence',{human:hasHuman(m,w?.word||m.textLao)});
+      }
+      settings.mode=scope.kind==='sentence'?'sentence':scope.kind==='syllable'?'syllable':'word';
+    }
+    status.textContent='';
+    draw();
+    if (scope) start();
+  } catch (error) {
+    if (root.open&&run===openRun) status.textContent='学习资料暂时无法读取。'+error.message;
+  }
+}
+const menu=document.createElement('div');
+menu.className='app-secondary kt-tools';
+menu.innerHTML='<p class="app-menu-heading">实用工具</p>';
+const translation=appPrimary.querySelector('[data-lao-translation-entry]');
+if (translation) {
+  menu.append(translation);
+  translation.addEventListener('click',appCloseMore);
+}
+const keyboardButton=document.createElement('button');
+keyboardButton.type='button';
+keyboardButton.textContent='键盘训练';
+keyboardButton.setAttribute('aria-haspopup','dialog');
+keyboardButton.onclick=()=>{appCloseMore();void open();};
+menu.append(keyboardButton);
+appSecondary.after(menu);
+const originalOpenDetail=learningOpenDetail;
+learningOpenDetail=async function(id,...args) {
+  const result=await originalOpenDetail.call(this,id,...args);
+  const detail=learningDetail===id&&learningDialog.querySelector('.ss-detail, .learn-detail');
+  if (detail&&!detail.querySelector('[data-kt-detail]')) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.ktDetail='';
+    button.textContent='打字练习';
+    button.onclick=()=>void open(id);
+    const toolbar=detail.querySelector('.ss-head .ss-actions,.ss-main-actions,.ss-action-row,.ss-toolbar');
+    if (toolbar) toolbar.append(button); else detail.prepend(button);
+  }
+  return result;
+};
+})();
 </script>
 </body>
 </html>
